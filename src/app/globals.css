@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", "Anuphan Variable", system-ui, sans-serif;
+  --color-primary: #1176b8;
+  --color-primary-dark: #0d639c;
+  --color-link: #0d70ad;
+  --color-ink: #11242d;
+  --color-muted: #546873;
+  --color-line: #dce6eb;
+  --color-soft: #f3f8fb;
+  --color-tint: #e4f3fb;
+  --color-canvas: #f6fafc;
+  --color-star: #f2a81b;
+  --color-success: #13855e;
+  --color-positive: #087454;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: #fff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  summary,
+  label {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+  }
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1440px;
+  padding-inline: 16px;
+  @media (width >= 48rem) {
+    padding-inline: 32px;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 96px;
+  }
+}
+
+/* ช่องติ๊ก: ใช้ input จริงเพื่อให้คีย์บอร์ดและ screen reader ใช้ได้ */
+@utility check {
+  appearance: none;
+  flex-shrink: 0;
+  border: 1px solid #767676;
+  border-radius: 2.5px;
+  background: #fff center / 80% no-repeat;
+  &:checked {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(17 36 45 / 0.55);
+}
+
+@keyframes redirect-fill {
+  from { width: 0; }
+  to { width: 168px; }
+}
+@keyframes redirect-dot {
+  from { transform: translateX(0); }
+  to { transform: translateX(168px); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
