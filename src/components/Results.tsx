@@ -1,11 +1,10 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, MapPinned, Star } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import map from "@/assets/photos/map-results.webp";
 import { amenityNames, areaNames, baht, bestPerProvider, getCity, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
 import { draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
@@ -13,8 +12,6 @@ import { CityCards } from "./Home";
 import { Conditions, OfferLink } from "./HotelDetail";
 import { SearchBar } from "./SearchBar";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars } from "./ui";
-
-const MAP_URL = "https://www.openstreetmap.org/#map=13/12.92/100.88";
 
 /** ค่าในตัวกรอง: breakfast, cancel, hotel, central-mall, area:xxx หรือรหัสสิ่งอำนวยความสะดวก */
 type Filter = string;
@@ -43,7 +40,6 @@ export function Results() {
   const [high, setHigh] = useState("");
   const [stars, setStars] = useState(0);
   const [sort, setSort] = useState("low");
-  const [showMap, setShowMap] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
@@ -109,19 +105,11 @@ export function Results() {
                 </select>
                 <ChevronDown size={15} className="pointer-events-none absolute right-3 text-muted" />
               </label>
-              <button type="button" aria-pressed={showMap} onClick={() => setShowMap(!showMap)} className={`flex h-11 items-center gap-[7px] rounded-[11px] border px-[17px] text-[14px] font-semibold text-link max-lg:hidden ${showMap ? "border-link bg-tint" : "border-line bg-white hover:bg-soft"}`}><MapPinned size={17} />แผนที่</button>
             </div>
           </div>
 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
             <aside aria-label="ตัวกรอง" className={`${card} w-full shrink-0 overflow-hidden rounded-[18px] lg:block lg:w-[250px] ${showFilters ? "" : "hidden"}`}>
-              {showMap && (
-                <div className="relative h-[151px]">
-                  <Image src={map} alt="แผนที่พัทยา" className="size-full object-cover" />
-                  <a href={MAP_URL} target="_blank" rel="noreferrer" className="absolute top-[45px] left-1/2 flex h-[41.7px] -translate-x-1/2 items-center gap-1.5 rounded-[26px] bg-white px-4 text-[14px] font-semibold whitespace-nowrap text-link shadow-[0_2px_12px_rgba(30,37,66,.19)]"><MapPin size={17} />ดูที่พักบนแผนที่</a>
-                  <span className="absolute inset-x-2.5 bottom-2.5 rounded-xl bg-white px-2 py-0.5 text-[11px]/[16.5px]">OpenFreeMap © OpenMapTiles Data from OpenStreetMap</span>
-                </div>
-              )}
               <div className="flex flex-col gap-4 px-[21px] pt-5 pb-10">
                 <div className="flex items-center justify-between">
                   <h2 className="text-[18px]/[25px] font-bold">ตัวกรอง</h2>
