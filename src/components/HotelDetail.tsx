@@ -15,7 +15,7 @@ import { Reviews } from "./Reviews";
 import { SearchBar } from "./SearchBar";
 import { SearchGhost, useSearchMorph } from "./SearchMorph";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars, toast } from "./ui";
-import { reviewSummary } from "@/lib/data";
+import { hotelReviews, scoreLabel } from "@/lib/reviews";
 
 const h2 = "text-[24px]/[34px] font-bold tracking-[-0.3px]";
 
@@ -31,7 +31,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
   const { nights, rooms, units } = stay(search);
   const stayText = `${nights} คืน ${rooms} ห้อง`;
   const best = bestPerProvider(hotel.offers);
-  const hasReviews = Boolean(hotel.hasMap);
+  const reviews = hotelReviews[hotel.id];
   const full = hotel.gallery.length > 1;
 
   useEffect(() => {
@@ -77,11 +77,11 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
             <h1 className="text-[28px]/[38px] font-bold tracking-[-0.6px] md:text-[34px]/[45px]">{hotel.name}</h1>
             <div className="flex flex-wrap items-center gap-3">
               <Stars n={hotel.stars} />
-              {hasReviews && (
+              {reviews && (
                 <a href="#reviews" className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-[9px] bg-success text-[14px] font-bold text-white">{reviewSummary.score}</span>
-                  <span className="text-[15px]/[23px] font-semibold">{reviewSummary.label}</span>
-                  <span className="text-[14px]/[22px] text-muted">{reviewSummary.total.toLocaleString("en-US")} รีวิว</span>
+                  <span className="grid size-8 place-items-center rounded-[9px] bg-success text-[14px] font-bold text-white">{reviews.score.toFixed(1)}</span>
+                  <span className="text-[15px]/[23px] font-semibold">{scoreLabel(reviews.score)}</span>
+                  <span className="text-[14px]/[22px] text-muted">{reviews.total.toLocaleString("en-US")} รีวิว</span>
                 </a>
               )}
             </div>
@@ -104,7 +104,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         <Gallery photos={hotel.gallery} full={full} />
 
         <nav aria-label="ส่วนต่าง ๆ ของหน้า" className="no-scrollbar mt-3 flex h-[52px] gap-7 overflow-x-auto border-b border-line text-[15px]/[23px] font-medium whitespace-nowrap text-muted">
-          <SectionLinks reviews={hasReviews} />
+          <SectionLinks />
         </nav>
 
         <section id="prices" aria-labelledby="prices-title" className={`${card} mt-6 scroll-mt-5 rounded-[20px]`}>
@@ -159,7 +159,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
             </div>
           </section>
 
-          {hasReviews ? <Reviews /> : (
+          {reviews ? <Reviews data={reviews} /> : (
             <section id="reviews" className="flex scroll-mt-6 flex-col gap-4">
               <h2 className={h2}>รีวิวผู้เข้าพัก</h2>
               <p className={`${card} rounded-[20px] p-6 text-[15px]/[24px] text-muted`}>ยังไม่มีรีวิวสำหรับที่พักนี้</p>
@@ -168,12 +168,12 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         </div>
 
         <aside className="flex w-full flex-col gap-4 lg:w-[396px]">
-          <LocationCard address={hotel.address} hasMap={hotel.hasMap} />
-          {hasReviews && (
+          <LocationCard address={hotel.address} position={hotel.position} name={hotel.name} />
+          {reviews && (
             <section className={`${card} rounded-[20px] px-6 py-5`}>
               <h2 className="mb-2.5 text-[18px]/[28px] font-bold">ใครเคยเข้าพักที่นี่</h2>
               <dl className="flex flex-col gap-2.5 text-[15px]/[23px]">
-                {reviewSummary.travellers.map(([k, v]) => (
+                {reviews.travellers.map(([k, v]) => (
                   <div key={k} className="flex justify-between"><dt>{k}</dt><dd className="font-semibold">{v}</dd></div>
                 ))}
               </dl>
@@ -215,10 +215,10 @@ function IconBox({ Icon }: { Icon: typeof Building2 }) {
   return <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-tint text-link"><Icon size={19} /></span>;
 }
 
-function SectionLinks({ reviews }: { reviews: boolean }) {
+function SectionLinks() {
   const items = [["prices", "ราคา"], ["overview", "ภาพรวม"], ["location", "ที่ตั้ง"], ["amenities", "สิ่งอำนวยความสะดวก"], ["reviews", "รีวิว"], ["nearby", "ที่พักใกล้เคียง"]];
   const [active, setActive] = useState("prices");
-  return items.filter(([id]) => reviews || id !== "reviews").map(([id, label]) => (
+  return items.map(([id, label]) => (
     <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined} className={`relative flex items-center ${active === id ? "font-semibold text-link" : "hover:text-link"}`}>
       {label}
       {active === id && <span className="absolute inset-x-0 bottom-0 h-[3px] bg-link" />}

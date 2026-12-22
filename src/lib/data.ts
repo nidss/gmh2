@@ -64,7 +64,8 @@ export type Hotel = {
   tags: Amenity[];
   overview: string;
   offers: Offer[];
-  hasMap?: boolean;
+  /** ละติจูด ลองจิจูด ตำแหน่งสมมติในย่านที่ระบุ ใช้ปักหมุดบนแผนที่จริง */
+  position: { lat: number; lng: number };
 };
 
 function buildOffers(base: number, { expedia = true, extra = false } = {}): Offer[] {
@@ -93,6 +94,7 @@ export const hotels: Hotel[] = [
     area: "jomtien",
     nearCentral: false,
     address: "จอมเทียน · พัทยา",
+    position: { lat: 12.8869, lng: 100.8784 },
     photo: photos.hotel3,
     gallery: single(photos.hotel3, "ลมทะเล เรสซิเดนซ์"),
     amenities: ["wifi", "aircon", "parking", "family"],
@@ -108,6 +110,7 @@ export const hotels: Hotel[] = [
     area: "jomtien",
     nearCentral: false,
     address: "จอมเทียน · พัทยา",
+    position: { lat: 12.8795, lng: 100.8868 },
     photo: photos.hotel5,
     gallery: single(photos.hotel5, "จอมเทียน การ์เดน"),
     amenities: ["wifi", "aircon", "pool", "parking", "family"],
@@ -123,6 +126,7 @@ export const hotels: Hotel[] = [
     area: "pratumnak",
     nearCentral: false,
     address: "พระตำหนัก · พัทยา",
+    position: { lat: 12.9142, lng: 100.8622 },
     photo: photos.hotel4,
     gallery: single(photos.hotel4, "บ้านริมผา พัทยา"),
     amenities: ["wifi", "aircon", "pool", "restaurant", "spa", "shuttle"],
@@ -138,6 +142,7 @@ export const hotels: Hotel[] = [
     area: "pratumnak",
     nearCentral: false,
     address: "พระตำหนัก · พัทยา",
+    position: { lat: 12.9196, lng: 100.8637 },
     photo: photos.hotel2,
     gallery: single(photos.hotel2, "เดอะ พาล์ม พัทยา"),
     amenities: ["wifi", "aircon", "pool", "pets", "parking", "restaurant", "shuttle"],
@@ -153,6 +158,7 @@ export const hotels: Hotel[] = [
     area: "central",
     nearCentral: true,
     address: "ถนนเลียบชายหาด พัทยากลาง · พัทยา",
+    position: { lat: 12.9352, lng: 100.8825 },
     photo: photos.hotel1,
     gallery: [
       { src: photos.hotel1Main, alt: "สระว่ายน้ำริมทะเลและต้นปาล์มของโรงแรม", category: "ภายนอกที่พัก" },
@@ -170,7 +176,6 @@ export const hotels: Hotel[] = [
     overview:
       "โรงแรมม่านฟ้าริมอ่าวเป็นโรงแรม 5 ดาวติดทะเล อยู่บนถนนเลียบชายหาด พัทยากลาง มีสระว่ายน้ำ ฟิตเนส สปา และห้องอาหารในที่พัก เหมาะสำหรับครอบครัว",
     offers: buildOffers(3490, { extra: true }),
-    hasMap: true,
   },
 ];
 
@@ -197,36 +202,6 @@ export const cities: City[] = [
   { id: "bang-saen", name: "บางแสน", province: "ชลบุรี", count: 2, from: 990, photo: bangsaen },
 ];
 export const getCity = (id: string | null | undefined) => cities.find((c) => c.id === id);
-
-export type ReviewSource = Exclude<ProviderId, "expedia">;
-export type Review = { score: number; label: string; author: string; when: string; source: ReviewSource; text: string; lang?: "en" };
-const TH = "ผู้เข้าพักไม่ระบุชื่อ";
-const EN = "Anonymous";
-
-export const reviewSummary = {
-  score: 9.2,
-  label: "ยอดเยี่ยม",
-  total: 1284,
-  bySource: { agoda: 642, booking: 418, trip: 224 } as Record<ReviewSource, number>,
-  bars: [
-    ["ความสะอาด", 9.4], ["อาหาร", 8.9], ["สิ่งอำนวยความสะดวก", 9.1],
-    ["ทำเล", 9.6], ["ห้องพัก", 9.0], ["บริการ", 9.3],
-  ] as [string, number][],
-  travellers: [["คู่รัก", 518], ["ครอบครัว", 482], ["กลุ่มเพื่อน", 188], ["เดินทางคนเดียว", 96]] as [string, number][],
-};
-
-export const reviews: Review[] = [
-  { score: 9.6, label: "ยอดเยี่ยม", author: TH, when: "พ.ย. 2026", source: "agoda", text: "ห้องสะอาด วิวทะเลสวยมาก เดินไปหาดไม่กี่ก้าว พนักงานช่วยเหลือดี อาหารเช้ามีให้เลือกเยอะ" },
-  { score: 8.4, label: "ดีมาก", author: EN, when: "ต.ค. 2026", source: "booking", lang: "en", text: "Great location and a lovely pool. The room was a bit smaller than expected, but the bed was very comfortable." },
-  { score: 5.6, label: "พอใช้", author: TH, when: "ส.ค. 2026", source: "trip", text: "ทำเลดี แต่ห้องฝั่งถนนได้ยินเสียงรถตอนกลางคืน ถ้าหลับยากควรขอห้องฝั่งทะเล" },
-  { score: 8.8, label: "ดีมาก", author: TH, when: "ก.ค. 2026", source: "agoda", text: "มากับลูกเล็กสองคน สระน้ำกว้างและมีมุมน้ำตื้น ห้องอาหารมีเก้าอี้เด็กให้ ที่จอดรถเต็มเร็วช่วงวันหยุด" },
-  { score: 9.2, label: "ยอดเยี่ยม", author: EN, when: "มิ.ย. 2026", source: "booking", lang: "en", text: "Woke up to the sea every morning. Staff were friendly and check-in took five minutes." },
-  { score: 9.0, label: "ยอดเยี่ยม", author: TH, when: "พ.ค. 2026", source: "agoda", text: "เตียงนอนสบาย ห้องน้ำกว้าง เดินไปร้านอาหารริมหาดได้หลายร้าน" },
-  { score: 7.4, label: "ดี", author: TH, when: "เม.ย. 2026", source: "trip", text: "มาช่วงสงกรานต์คนเยอะ รอลิฟต์นาน แต่ห้องสะอาดและแอร์เย็นดี" },
-  { score: 9.8, label: "ยอดเยี่ยม", author: EN, when: "มี.ค. 2026", source: "booking", lang: "en", text: "The spa was the highlight of our trip. We would happily stay here again." },
-  { score: 5.2, label: "พอใช้", author: TH, when: "ก.พ. 2026", source: "agoda", text: "Wi-Fi ในห้องหลุดบ่อย ต้องลงมาใช้ที่ล็อบบี้ ส่วนวิวและสระน้ำดีตามรูป" },
-  { score: 8.6, label: "ดีมาก", author: EN, when: "ม.ค. 2026", source: "trip", lang: "en", text: "Good value for a beachfront hotel. Breakfast gets busy after nine, so go early." },
-];
 
 export const baht = (n: number, decimals = 2) =>
   `฿${n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;

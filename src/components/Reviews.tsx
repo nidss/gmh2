@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { reviews, reviewSummary as sum, type ReviewSource } from "@/lib/data";
+import { scoreLabel, type HotelReviews, type ReviewSource } from "@/lib/reviews";
 import { ProviderLogo } from "./Brand";
 import { card } from "./ui";
 
@@ -10,13 +10,13 @@ const sources: ReviewSource[] = ["agoda", "booking", "trip"];
 const PER_PAGE = 10;
 const num = (n: number) => n.toLocaleString("en-US");
 
-export function Reviews() {
+export function Reviews({ data: sum }: { data: HotelReviews }) {
   const [source, setSource] = useState<ReviewSource | null>(null);
   const [more, setMore] = useState(false);
   const [page, setPage] = useState(1);
   const total = source ? sum.bySource[source] : sum.total;
   const pages = Math.ceil(total / PER_PAGE);
-  const all = reviews.filter((r) => !source || r.source === source);
+  const all = sum.list.filter((r) => !source || r.source === source);
   const list = page > 1 ? [] : more ? all : all.slice(0, 5);
   const pill = "flex h-[38px] items-center gap-2 rounded-[19px] border px-4 text-[14px]/[22px] whitespace-nowrap";
   const go = (n: number) => {
@@ -24,7 +24,7 @@ export function Reviews() {
     document.getElementById("review-list")?.scrollIntoView({ block: "start" });
   };
   const near = page <= 2 ? [1, 2, 3] : page >= pages - 1 ? [pages - 2, pages - 1, pages] : [page - 1, page, page + 1];
-  const numbers = [...new Set([1, ...near, pages])].sort((a, b) => a - b);
+  const numbers = [...new Set([1, ...near, pages])].filter((n) => n >= 1 && n <= pages).sort((a, b) => a - b);
   const box = "grid size-11 place-items-center rounded-[10px] border text-[15px] font-medium";
 
   return (
@@ -33,9 +33,9 @@ export function Reviews() {
       <div className={`${card} flex flex-col gap-5 rounded-[20px] p-4 md:p-6`}>
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="flex items-center gap-3.5">
-            <span className="grid size-16 place-items-center rounded-[9px] bg-success text-[25px]/[35px] font-bold text-white">{sum.score}</span>
+            <span className="grid size-16 place-items-center rounded-[9px] bg-success text-[25px]/[35px] font-bold text-white">{sum.score.toFixed(1)}</span>
             <div>
-              <p className="text-[18px]/[28px] font-bold">{sum.label}</p>
+              <p className="text-[18px]/[28px] font-bold">{scoreLabel(sum.score)}</p>
               <p className="text-[14px]/[22px] text-muted">{num(sum.total)} รีวิวจาก 3 เว็บ</p>
             </div>
           </div>
@@ -64,7 +64,7 @@ export function Reviews() {
             <article key={r.when} className="flex flex-col gap-2.5 border-t border-line py-5">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className={`grid size-9 place-items-center rounded-[9px] text-[14px] font-bold text-white ${r.score < 6 ? "bg-muted" : "bg-success"}`}>{r.score.toFixed(1)}</span>
-                <span className="text-[16px]/[24px] font-semibold">{r.label}</span>
+                <span className="text-[16px]/[24px] font-semibold">{scoreLabel(r.score)}</span>
                 <span className="text-[14px]/[22px] text-muted">{r.author} · {r.when}</span>
                 <span className="ml-auto flex items-center gap-2 text-[14px]/[22px] text-muted">รีวิวจาก<ProviderLogo id={r.source} size={23.8} /></span>
               </div>
