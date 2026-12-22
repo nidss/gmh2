@@ -31,7 +31,7 @@ export function SaveButton({ id, name, className, size = 19 }: { id: string; nam
         toggleSaved(id);
         toast(saved ? "นำออกจากที่บันทึกแล้ว" : "บันทึกที่พักแล้ว");
       }}
-      className={`grid place-items-center rounded-full transition-colors ${saved ? "text-primary" : ""} ${className}`}
+      className={`grid place-items-center rounded-full transition-colors ${saved ? "text-heart!" : ""} ${className}`}
     >
       <Heart size={size} fill={saved ? "currentColor" : "none"} />
     </button>
