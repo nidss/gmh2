@@ -8,7 +8,7 @@ import { areaNames, baht, hotelHref, type Amenity, type Area as CityArea, type O
 import { addLog } from "@/lib/office";
 import { allReviews, site, type HotelData } from "@/lib/settings";
 import { ProviderLogo } from "../Brand";
-import { Checkbox, Stars } from "../ui";
+import { Checkbox, Stars, toast } from "../ui";
 import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, PhotoPicker, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, usePages, useEditable } from "./ui";
 
 const HotelMap = dynamic(() => import("../HotelMap"), { ssr: false });
@@ -111,7 +111,7 @@ function Info({ h, set, all }: Part) {
           </div>
           <Field label="คำอธิบาย" hint="โชว์ในหัวข้อภาพรวมของหน้าที่พัก"><TextArea rows={4} value={h.overview} onChange={(e) => set({ overview: e.target.value })} /></Field>
         </Card>
-        <Card title="สิ่งอำนวยความสะดวก" about="ข้อที่ติ๊กเด่นจะโชว์ในผลการค้นหาด้วย เลือกได้ 4 ข้อ">
+        <Card title="สิ่งอำนวยความสะดวก" about="ช่องซ้ายคือมีในที่พัก ช่องขวาคือให้โชว์ในผลการค้นหาด้วย เลือกได้ 4 ข้อ">
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {all.amenities.map((a) => {
               const has = h.amenities.includes(a.id);
@@ -119,7 +119,7 @@ function Info({ h, set, all }: Part) {
               return (
                 <li key={a.id} className="flex min-h-11 items-center justify-between border-b border-line text-[15px]/[24px]">
                   <Checkbox label={a.name} disabled={!ok} checked={has} onChange={() => flip("amenities", a.id)} />
-                  <Checkbox label="เด่น" size={15} className="text-[13px] text-muted" disabled={!ok || !has || (!star && h.highlights.length >= 4)} checked={star} onChange={() => flip("highlights", a.id)} />
+                  <Checkbox label={<span className="sr-only">โชว์{a.name}ในผลการค้นหา</span>} size={15} disabled={!ok || !has || (!star && h.highlights.length >= 4)} checked={star} onChange={() => flip("highlights", a.id)} />
                 </li>
               );
             })}
@@ -222,38 +222,51 @@ export function HotelNew() {
   const router = useRouter();
   const all = site.merge(site.store.use());
   const open = all.cities.filter((c) => c.on);
-  const [v, setV] = useState({ name: "", city: open[0]?.id ?? "", stars: "4", address: "", photo: "hotel5", provider: all.providers[0].id as string, room: "Deluxe Room", price: "" });
+  const [v, setV] = useState({ name: "", city: open[0]?.id ?? "", stars: "4", address: "", photo: "hotel5" });
+  const [prices, setPrices] = useState(() => all.providers.filter((p) => p.on).map((p) => ({ provider: p.id, name: p.name, room: "Deluxe Room", price: "" })));
+  const priced = prices.filter((p) => Number(p.price) > 0);
   const [tried, setTried] = useState(false);
   const put = (key: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [key]: e.target.value });
+  const setPrice = (i: number, patch: Partial<(typeof prices)[number]>) => setPrices(prices.map((p, k) => (k === i ? { ...p, ...patch } : p)));
   const create = () => {
     setTried(true);
-    if (!v.name.trim() || !Number(v.price)) return;
+    if (!v.name.trim() || !priced.length) return;
     const id = `new-${Date.now().toString(36)}`;
     const near = all.hotels.find((h) => h.city === v.city)?.position ?? { lat: 13.7563, lng: 100.5018 };
     const hotel: HotelData = {
       id, name: v.name.trim(), stars: Number(v.stars), city: v.city, address: v.address.trim() || all.cities.find((c) => c.id === v.city)!.name, position: near, photo: v.photo, gallery: [{ photo: v.photo, alt: v.name.trim(), category: categories[0] }],
-      amenities: ["wifi", "aircon"], highlights: ["wifi", "aircon"], overview: "", offers: [{ id: `${v.provider}-1`, provider: v.provider as ProviderId, room: v.room.trim() || "Deluxe Room", breakfast: false, freeCancel: false, price: Number(v.price) }], on: false,
+      amenities: ["wifi", "aircon"], highlights: ["wifi", "aircon"], overview: "", offers: priced.map((p) => ({ id: `${p.provider}-1`, provider: p.provider, room: p.room.trim() || "Deluxe Room", breakfast: false, freeCancel: false, price: Number(p.price) })), on: false,
     };
     site.save({ hotels: [hotel, ...all.hotels] });
     addLog(`เพิ่มที่พัก ${hotel.name}`, "hotels");
-    router.push(editUrl(id, "place"));
+    toast("สร้างที่พักแล้ว ตรวจหมุดที่แท็บที่ตั้งก่อนเปิดแสดง");
+    router.push(editUrl(id));
   };
   return (
     <Page title="เพิ่มที่พัก" back={back} about="กรอกข้อมูลเท่าที่จำเป็นก่อน ที่พักจะยังไม่แสดงบนหน้าเว็บจนกว่าจะเปิดเอง">
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
-        <Card title="ข้อมูลหลัก">
-          <Field label="ชื่อที่พัก" error={tried && !v.name.trim() ? "ใส่ชื่อที่พัก" : undefined}><Input value={v.name} onChange={put("name")} placeholder="เช่น บ้านสวนริมน้ำ" /></Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="เมือง"><Select value={v.city} onChange={put("city")} options={open.map((c) => [c.id, c.name])} /></Field>
-            <Field label="ระดับดาว"><Select value={v.stars} onChange={put("stars")} options={starOptions} /></Field>
-          </div>
-          <Field label="ที่อยู่ที่แสดง"><Input value={v.address} onChange={put("address")} placeholder="เช่น หาดกะตะ · ภูเก็ต" /></Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="เว็บจอง"><Select value={v.provider} onChange={put("provider")} options={all.providers.map((p) => [p.id, p.name])} /></Field>
-            <Field label="ห้อง"><Input value={v.room} onChange={put("room")} /></Field>
-            <Field label="ราคาต่อคืน (บาท)" error={tried && !Number(v.price) ? "ใส่ราคา" : undefined}><Input inputMode="numeric" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value.replace(/\D/g, "") })} placeholder="1500" /></Field>
-          </div>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card title="ข้อมูลหลัก">
+            <Field label="ชื่อที่พัก" error={tried && !v.name.trim() ? "ใส่ชื่อที่พัก" : undefined}><Input value={v.name} onChange={put("name")} placeholder="เช่น บ้านสวนริมน้ำ" /></Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="เมือง"><Select value={v.city} onChange={put("city")} options={open.map((c) => [c.id, c.name])} /></Field>
+              <Field label="ระดับดาว"><Select value={v.stars} onChange={put("stars")} options={starOptions} /></Field>
+            </div>
+            <Field label="ที่อยู่ที่แสดง"><Input value={v.address} onChange={put("address")} placeholder="เช่น หาดกะตะ · ภูเก็ต" /></Field>
+          </Card>
+          <Card title="ราคาจากเว็บจอง" about="ใส่ราคาเฉพาะเว็บที่มีที่พักนี้ เว้นว่างได้ และเพิ่มห้องอื่นได้ทีหลังที่แท็บข้อเสนอราคา" flush>
+            <ul className="border-t border-line">
+              {prices.map((p, i) => (
+                <li key={p.provider} className="grid grid-cols-[1fr_120px] items-center gap-x-4 gap-y-2.5 border-b border-line px-5 py-3 last:border-0 sm:grid-cols-[130px_1fr_150px]">
+                  <span className="max-sm:col-span-2"><ProviderLogo id={p.provider} size={22} /></span>
+                  <Input aria-label={`ห้องที่ ${p.name}`} value={p.room} onChange={(e) => setPrice(i, { room: e.target.value })} />
+                  <Input aria-label={`ราคาต่อคืนที่ ${p.name} (บาท)`} inputMode="numeric" value={p.price} onChange={(e) => setPrice(i, { price: e.target.value.replace(/\D/g, "") })} placeholder="บาทต่อคืน" className="text-right" />
+                </li>
+              ))}
+            </ul>
+            {tried && !priced.length && <p role="alert" className="border-t border-line px-5 py-3 text-[13px]/[20px] text-[#a01323]">ใส่ราคาอย่างน้อย 1 เว็บ</p>}
+          </Card>
+        </div>
         <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={v.photo} onChange={(photo) => setV({ ...v, photo })} /></Card>
       </div>
       <div className="flex gap-2.5">
