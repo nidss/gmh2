@@ -2,7 +2,7 @@
 
 import { CalendarDays, ChevronDown, MapPin, Search, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { getCity } from "@/lib/data";
+import { getCity } from "@/lib/places";
 import { formatDate, formatRange } from "@/lib/dates";
 import { draftStore, guestText } from "@/lib/store";
 import { Text } from "./SearchFields";

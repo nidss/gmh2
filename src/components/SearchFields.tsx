@@ -2,8 +2,8 @@
 
 import { ChevronLeft, ChevronRight, MapPin, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { cities } from "@/lib/data";
 import { MONTHS, addDays, formatDate, parts, toIso, todayIso } from "@/lib/dates";
+import { cities, getCountry } from "@/lib/places";
 import { draftStore } from "@/lib/store";
 
 /** ปิดแผงเมื่อคลิกข้างนอกหรือกด Escape */
@@ -58,7 +58,9 @@ function PopField({
 
 export function CityField({ openSignal = 0, ...props }: FieldProps & { openSignal?: number }) {
   const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
   const draft = draftStore.use();
+  const found = cities.filter((c) => `${c.name} ${getCountry(c.country)!.name} ${c.id.replaceAll("-", " ")}`.toLowerCase().includes(text.trim().toLowerCase()));
   useEffect(() => {
     if (openSignal) setOpen(true);
   }, [openSignal]);
@@ -69,25 +71,30 @@ export function CityField({ openSignal = 0, ...props }: FieldProps & { openSigna
       open={open}
       setOpen={setOpen}
       panel={
-        <ul className="w-[min(300px,calc(100vw-64px))]">
-          {cities.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                aria-pressed={draft.city === c.id}
-                onClick={() => {
-                  draftStore.set((d) => ({ ...d, city: c.id }));
-                  setOpen(false);
-                }}
-                className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-soft ${draft.city === c.id ? "bg-tint" : ""}`}
-              >
-                <MapPin size={18} className="text-link" />
-                <span className="font-semibold">{c.name}</span>
-                <span className="ml-auto text-[13px] text-muted">{c.count} ที่พัก</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="w-[min(300px,calc(100vw-64px))]">
+          <input type="search" aria-label="ค้นหาเมืองหรือประเทศ" placeholder="ค้นหาเมืองหรือประเทศ" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.preventDefault()} className="mb-2 h-11 w-full rounded-xl border border-line px-3 text-[15px] outline-none focus:border-primary" />
+          <ul className="max-h-[266px] overflow-y-auto">
+            {!found.length && <li className="px-3 py-4 text-[14px] text-muted">ไม่พบจุดหมายนี้</li>}
+            {found.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  aria-pressed={draft.city === c.id}
+                  onClick={() => {
+                    draftStore.set((d) => ({ ...d, city: c.id }));
+                    setOpen(false);
+                    setText("");
+                  }}
+                  className={`flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-soft ${draft.city === c.id ? "bg-tint" : ""}`}
+                >
+                  <MapPin size={18} className="text-link" />
+                  <span className="font-semibold">{c.name}</span>
+                  <span className="ml-auto text-[13px] text-muted">{getCountry(c.country)!.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       }
     />
   );

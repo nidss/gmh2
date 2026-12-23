@@ -5,11 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { amenityNames, areaNames, baht, bestPerProvider, getCity, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
+import { amenityNames, areaNames, baht, bestPerProvider, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
+import { getCity, getCountry } from "@/lib/places";
 import { hotelReviews } from "@/lib/reviews";
 import { draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
-import { CityCards } from "./Home";
+import { CountryPage, Destinations } from "./Destinations";
 import { Conditions, OfferLink } from "./HotelDetail";
 import { ReviewSummary } from "./Reviews";
 import { SearchBar } from "./SearchBar";
@@ -70,23 +71,24 @@ export function Results() {
   );
   const input = "h-[43px] w-full min-w-0 rounded-[10px] border border-line px-2 text-[13px] outline-none focus:border-primary";
 
-  if (!city)
+  if (!city) {
+    const country = getCountry(params.get("country"));
     return (
       <main className="wrap pt-3 pb-[60px]">
         <SearchBar />
-        <h1 className="pt-8 pb-5 text-[28px]/[37px] font-bold">จุดหมายทั้งหมด</h1>
-        <CityCards />
+        {country ? <CountryPage country={country} /> : <Destinations />}
       </main>
     );
+  }
 
   return (
     <main className="wrap pt-3 pb-[60px]">
       <SearchBar />
-      <Crumbs gap={10} className="pt-[21px] pb-3" items={[{ label: "ไทย", href: "/th/hotels" }, { label: city.province, href: "/th/hotels" }, { label: city.name }]} />
+      <Crumbs gap={10} className="pt-[21px] pb-3" items={[{ label: getCountry(city.country)!.name, href: `/th/hotels?country=${city.country}` }, ...(city.province && city.province !== city.name ? [{ label: city.province, href: `/th/hotels?country=${city.country}` }] : []), { label: city.name }]} />
       {city.id !== "pattaya" ? (
         <div className="py-10">
           <h1 className="text-[28px]/[37px] font-bold">{city.name}</h1>
-          <p className="mt-2 text-muted">ข้อมูลตัวอย่างในเวอร์ชันนี้มีรายการที่พักเฉพาะพัทยา</p>
+          <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ข้อมูลตัวอย่างในเวอร์ชันนี้มีรายการที่พักเฉพาะพัทยา</p>
           <Link href="/th/hotels?city=pattaya" className={`${btn} mt-5 h-11 rounded-[11px] px-[18px] text-[14px]`}>ดูที่พักในพัทยา</Link>
         </div>
       ) : (
@@ -94,7 +96,7 @@ export function Results() {
           <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
             <div>
               <h1 className="text-[28px]/[37px] font-bold">{city.name}</h1>
-              <p className="text-[15px]/[25px] text-muted" aria-live="polite">{rows.length} ที่พัก · ราคารวม {stayText} รวมภาษีและค่าธรรมเนียม</p>
+              <p className="text-[15px]/[25px] text-muted" aria-live="polite">{rows.length} ที่พัก · ราคารวม {stayText} รวมภาษีและค่าธรรมเนียม · ตัวอย่างจากทั้งหมด {city.count.toLocaleString("en-US")} ที่พัก</p>
             </div>
             <div className="flex gap-2.5 pb-1.5">
               <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} className="h-11 rounded-[10px] border border-line px-3 text-[14px] font-medium lg:hidden">ตัวกรอง{filters.length ? ` (${filters.length})` : ""}</button>

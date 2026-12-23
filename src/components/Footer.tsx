@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { cities } from "@/lib/data";
+import { popularCities } from "@/lib/places";
 import { Logo } from "./Brand";
 import { toast } from "./ui";
 
@@ -20,7 +20,7 @@ export function FooterBar() {
 }
 
 const columns = [
-  { title: "จุดหมาย", links: cities.map((c) => [c.name, `/th/hotels?city=${c.id}`]) },
+  { title: "จุดหมาย", links: popularCities.slice(0, 6).map((c) => [c.name, `/th/hotels?city=${c.id}`]) },
   { title: "การใช้งานของคุณ", links: [["ที่บันทึก", "/th/saved"], ["ดูล่าสุด", "/th/recent"], ["ค้นหาล่าสุด", "/th/searches"]] },
   {
     title: "ช่วยเหลือ",

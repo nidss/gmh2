@@ -3,7 +3,7 @@
 import { CalendarDays, ChevronDown, MapPin, Search, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getCity } from "@/lib/data";
+import { getCity } from "@/lib/places";
 import { formatRange } from "@/lib/dates";
 import { commitSearch, draftStore, guestText } from "@/lib/store";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";

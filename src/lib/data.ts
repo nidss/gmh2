@@ -1,10 +1,4 @@
 import type { StaticImageData } from "next/image";
-import bangkok from "@/assets/photos/bangkok.webp";
-import bangsaen from "@/assets/photos/bangsaen.webp";
-import chiangmai from "@/assets/photos/chiangmai.webp";
-import huahin from "@/assets/photos/huahin.webp";
-import pattaya from "@/assets/photos/pattaya.webp";
-import phuket from "@/assets/photos/phuket.webp";
 import { photos } from "./photos";
 
 // ข้อมูลตัวอย่างตาม design ทั้งหมด ยังไม่ได้ต่อ API ของเว็บจอง
@@ -190,17 +184,6 @@ export function bestPerProvider(offers: Offer[]) {
 export const minPrice = (h: Hotel) => Math.min(...h.offers.map((o) => o.price));
 /** ราคาต่ำสุดวันนี้ลดจากเมื่อวานกี่ % ปัดลงเพื่อไม่ให้โชว์เกินจริง เป็น 0 ถ้าไม่ลด */
 export const dropPercent = (h: Hotel) => (h.yesterday ? Math.max(0, Math.floor((1 - minPrice(h) / h.yesterday) * 100)) : 0);
-
-export type City = { id: string; name: string; province: string; count: number; from: number; photo: StaticImageData };
-export const cities: City[] = [
-  { id: "pattaya", name: "พัทยา", province: "ชลบุรี", count: 5, from: 1290, photo: pattaya },
-  { id: "bangkok", name: "กรุงเทพฯ", province: "กรุงเทพมหานคร", count: 2, from: 1590, photo: bangkok },
-  { id: "phuket", name: "ภูเก็ต", province: "ภูเก็ต", count: 2, from: 2450, photo: phuket },
-  { id: "chiang-mai", name: "เชียงใหม่", province: "เชียงใหม่", count: 2, from: 1190, photo: chiangmai },
-  { id: "hua-hin", name: "หัวหิน", province: "ประจวบคีรีขันธ์", count: 2, from: 1750, photo: huahin },
-  { id: "bang-saen", name: "บางแสน", province: "ชลบุรี", count: 2, from: 990, photo: bangsaen },
-];
-export const getCity = (id: string | null | undefined) => cities.find((c) => c.id === id);
 
 export const baht = (n: number, decimals = 2) =>
   `฿${n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;

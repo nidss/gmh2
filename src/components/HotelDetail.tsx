@@ -4,7 +4,7 @@ import { ArrowUpRight, Building2, Check, ChevronDown, ChevronRight, Clock, MapPi
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { amenityNames, baht, bestPerProvider, getCity, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
+import { amenityNames, baht, bestPerProvider, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { addRecent, draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
@@ -64,7 +64,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         </div>
 
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-2">
-          <Crumbs items={[{ label: "หน้าแรก", href: "/th" }, { label: "ไทย", href: "/th" }, { label: "ชลบุรี", href: "/th/hotels?city=pattaya" }, { label: "พัทยา", href: "/th/hotels?city=pattaya" }, { label: hotel.name }]} />
+          <Crumbs items={[{ label: "หน้าแรก", href: "/th" }, { label: "ไทย", href: "/th/hotels?country=th" }, { label: "ชลบุรี", href: "/th/hotels?city=pattaya" }, { label: "พัทยา", href: "/th/hotels?city=pattaya" }, { label: hotel.name }]} />
           <div className="ml-auto flex gap-2.5">
             <button type="button" onClick={share} className="flex h-11 items-center gap-[7px] rounded-3xl bg-soft px-3 text-[15px] font-semibold hover:bg-tint">
               <Share2 size={18} />แชร์
@@ -177,7 +177,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
             </section>
           )}
           <Link href="/th/hotels?city=pattaya" className={`${card} flex h-[52px] items-center justify-between rounded-[14px] px-5 text-[15px]/[23px] font-semibold text-link hover:bg-soft`}>
-            ดูที่พักทั้งหมด {getCity("pattaya")!.count} แห่งในพัทยา<ChevronRight size={17} />
+            ดูที่พักทั้งหมด {hotels.length} แห่งในพัทยา<ChevronRight size={17} />
           </Link>
         </aside>
       </div>

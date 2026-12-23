@@ -10,8 +10,9 @@ import styleFamily from "@/assets/photos/style-family.webp";
 import stylePet from "@/assets/photos/style-pet.webp";
 import stylePool from "@/assets/photos/style-pool.webp";
 import styleSea from "@/assets/photos/style-sea.webp";
-import { baht, bestPerProvider, cities, dropPercent, getCity, getHotel, minPrice, providerIds, type Hotel } from "@/lib/data";
+import { baht, bestPerProvider, dropPercent, getHotel, minPrice, providerIds, type Hotel } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
+import { getCity, popularCities, type City } from "@/lib/places";
 import { commitSearch, defaultSearch, draftStore, guestText, historyStore, recentStore, searchStore, stay, type Search as SearchValue } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";
@@ -153,12 +154,12 @@ function Destinations() {
   return (
     <section className="flex flex-col gap-5 pt-[72px]">
       <SectionHead title="จุดหมายยอดนิยม" sub={`ราคาเริ่มต้นต่อคืน รวมภาษี สำหรับ ${formatRange(s.checkIn, s.checkOut)}`} action={<More href="/th/hotels">ดูจุดหมายทั้งหมด</More>} />
-      <CityCards />
+      <CityCards cities={popularCities.slice(0, 6)} />
     </section>
   );
 }
 
-export function CityCards() {
+export function CityCards({ cities }: { cities: City[] }) {
   return (
     <div className="grid grid-cols-2 gap-[15.6px] sm:grid-cols-3 lg:grid-cols-6">
       {cities.map((c) => (
@@ -167,7 +168,7 @@ export function CityCards() {
           <span className="absolute inset-x-0 bottom-0 h-[150px] bg-[linear-gradient(180deg,rgba(8,26,38,0),rgba(8,26,38,.62)_55%,rgba(8,26,38,.88))]" />
           <span className="absolute bottom-[15px] left-4 flex flex-col">
             <span className="text-[18px]/[27px] font-bold">{c.name}</span>
-            <span className="text-[14px]/[21px]">{c.count} ที่พัก</span>
+            <span className="text-[14px]/[21px]">{c.count.toLocaleString("en-US")} ที่พัก</span>
             <span className="text-[14px]/[22px] font-semibold">เริ่มที่ {baht(c.from, 0)}</span>
           </span>
         </Link>
