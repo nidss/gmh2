@@ -203,44 +203,32 @@ function Recommended() {
   );
 }
 
+/** การ์ดแบบย่อ: โชว์เฉพาะราคาต่ำสุด ราคาของทุกเว็บดูต่อได้ในหน้าที่พัก */
 function HotelCard({ hotel: h, units, stayText, lowest }: { hotel: Hotel; units: number; stayText: string; lowest: boolean }) {
   const offers = bestPerProvider(h.offers);
-  const spread = offers[offers.length - 1].price - offers[0].price;
+  const best = offers[0];
   return (
     <article className={`${card} relative flex flex-col overflow-hidden rounded-[19px]`}>
-      <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[205px] w-full object-cover" /></Link>
+      <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
       {lowest && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ต่ำสุดใน 3 แห่งนี้</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
-      <div className="flex flex-col gap-2 px-5 pt-[15px] pb-3">
-        <h3 className="text-[20px]/[26.4px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
+      <div className="flex flex-col gap-1 px-5 pt-3.5 pb-3">
+        <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
         <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา<span className="ml-1.5 flex"><Stars n={h.stars} /></span></p>
         <ul className="flex gap-3 text-[13px]/[20.2px] text-link">
           {h.tags.map((t) => <li key={t} className="flex items-center gap-1"><Check size={15} />{amenityNames[t]}</li>)}
         </ul>
       </div>
-      <div className="mt-auto flex flex-col gap-3.5 px-5 pt-1 pb-5">
-        <ul className="flex flex-col gap-0.5">
-          {providerIds.map((id, i) => {
-            const o = offers.find((x) => x.provider === id);
-            const best = i === 0;
-            return (
-              <li key={id} className={`flex items-center justify-between px-3 ${best ? "h-[46px] rounded-[10px] bg-tint" : "h-9 text-[15px]/[23px] font-medium"}`}>
-                <span className="flex items-center gap-2">
-                  <ProviderLogo id={id} size={25.5} />
-                  {best && <span className="rounded-md bg-success px-2 py-px text-[12px]/[18px] font-semibold text-white">ถูกสุด</span>}
-                </span>
-                {o ? <span className={best ? "text-[20px]/[30px] font-bold text-link" : ""}>{baht(o.price * units, 0)}</span> : <span className="font-normal text-muted">ไม่มีราคา</span>}
-              </li>
-            );
-          })}
-        </ul>
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-[15px]/[23px] font-semibold text-success">ต่างกันสูงสุด {baht(spread * units, 0)}</p>
-            <p className="text-[13px]/[20px] text-muted">ราคารวมภาษี {stayText}</p>
-          </div>
-          <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-[18px] text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
+      <div className="mx-5 mt-auto flex items-end justify-between gap-3 border-t border-line pt-3 pb-4">
+        <div>
+          <p className="flex items-center gap-2">
+            <ProviderLogo id={best.provider} size={22} />
+            <span className="rounded-md bg-success px-2 py-px text-[12px]/[18px] font-semibold text-white">ถูกสุด</span>
+          </p>
+          <p className="text-[22px]/[32px] font-bold text-link">{baht(best.price * units, 0)}</p>
+          <p className="text-[13px]/[18px] text-muted">รวมภาษี {stayText}</p>
         </div>
+        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-[18px] text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
       </div>
     </article>
   );
