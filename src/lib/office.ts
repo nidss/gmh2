@@ -1,6 +1,7 @@
 "use client";
 
 import { addDays, todayIso } from "./dates";
+import { members, renew, team } from "./people";
 import { createSettings } from "./settings";
 import { createStore } from "./store";
 
@@ -42,16 +43,16 @@ export const office = createSettings("gmh.office", {
     viewer: { hotels: 1, partners: 1, direct: 1, reports: 1, content: 1, users: 0, system: 0 },
   } as Record<Role, Record<Area, Level>>,
   admins: [
-    { id: "a1", name: "เจ้าของเว็บ", email: "owner@example.com", role: "owner", status: "active", seen: "กำลังใช้งาน" },
-    { id: "a2", name: "ผู้ดูแล 1", email: "admin@example.com", role: "admin", status: "active", seen: "2 ชั่วโมงก่อน" },
-    { id: "a3", name: "ทีมเนื้อหา 1", email: "content1@example.com", role: "editor", status: "active", seen: "เมื่อวาน" },
-    { id: "a4", name: "ทีมเนื้อหา 2", email: "content2@example.com", role: "editor", status: "invited", seen: "ยังไม่เคยเข้า" },
-    { id: "a5", name: "ฝ่ายบัญชี", email: "finance@example.com", role: "viewer", status: "active", seen: "3 วันก่อน" },
+    { id: "a1", ...team[0], role: "owner", status: "active", seen: "กำลังใช้งาน" },
+    { id: "a2", ...team[1], role: "admin", status: "active", seen: "2 ชั่วโมงก่อน" },
+    { id: "a3", ...team[2], role: "editor", status: "active", seen: "เมื่อวาน" },
+    { id: "a4", ...team[3], role: "editor", status: "invited", seen: "ยังไม่เคยเข้า" },
+    { id: "a5", ...team[4], role: "viewer", status: "active", seen: "3 วันก่อน" },
   ] as Admin[],
   members: ([
-    ["สมาชิก 1", "Google", "21 ธ.ค. 2026", 6], ["สมาชิก 2", "LINE", "20 ธ.ค. 2026", 2], ["สมาชิก 3", "อีเมล", "18 ธ.ค. 2026", 0], ["สมาชิก 4", "Facebook", "15 ธ.ค. 2026", 11],
-    ["สมาชิก 5", "Google", "12 ธ.ค. 2026", 4], ["สมาชิก 6", "Apple", "9 ธ.ค. 2026", 1], ["สมาชิก 7", "LINE", "4 ธ.ค. 2026", 8], ["สมาชิก 8", "อีเมล", "28 พ.ย. 2026", 3],
-  ] as const).map(([name, via, joined, saved], i): Member => ({ id: `m${i + 1}`, name, email: `member${i + 1}@example.com`, via, joined, saved, on: i !== 5 })),
+    ["Google", "21 ธ.ค. 2026", 6], ["LINE", "20 ธ.ค. 2026", 2], ["อีเมล", "18 ธ.ค. 2026", 0], ["Facebook", "15 ธ.ค. 2026", 11],
+    ["Google", "12 ธ.ค. 2026", 4], ["Apple", "9 ธ.ค. 2026", 1], ["LINE", "4 ธ.ค. 2026", 8], ["อีเมล", "28 พ.ย. 2026", 3],
+  ] as const).map(([via, joined, saved], i): Member => ({ id: `m${i + 1}`, ...members[i], via, joined, saved, on: i !== 5 })),
   fetch: { every: "6", from: "00:00", nights: "1", retry: true, alert: true },
   seo: [
     { id: "home", name: "หน้าแรก", path: "/th", title: "Go More Hub · เทียบราคาที่พักในที่เดียว", description: "ดูราคาที่พักจากหลายเว็บพร้อมกัน แล้วเลือกดีลที่คุ้มที่สุด", index: true },
@@ -70,7 +71,7 @@ export const office = createSettings("gmh.office", {
     { id: "saved", th: "ที่พักที่บันทึก", en: "Saved stays", zh: "" },
     { id: "all", th: "ดูที่พักทั้งหมด", en: "", zh: "" },
   ],
-});
+}, renew);
 export type Office = typeof office.defaults;
 /** สิทธิ์ของบทบาท เติมพื้นที่ที่เพิ่มทีหลังให้เบราว์เซอร์ที่เคยบันทึกตารางสิทธิ์ไว้ก่อน */
 export const accessOf = (o: Partial<Office>, role: Role): Record<Area, Level> => ({ ...office.defaults.access[role], ...o.access?.[role] });
@@ -80,14 +81,14 @@ export const session = createStore<Role | null>("gmh.role", null, undefined, tru
 
 export type LogItem = { at: string; who: string; what: string; area: Area };
 export const samplelog: LogItem[] = [
-  { at: "21 ธ.ค. 2026 16:20", who: "ผู้ดูแล 1", what: "แก้ราคาข้อเสนอของ เดอะ พาล์ม พัทยา", area: "hotels" },
-  { at: "21 ธ.ค. 2026 11:05", who: "ทีมเนื้อหา 1", what: "แก้คำถามที่พบบ่อย", area: "content" },
-  { at: "20 ธ.ค. 2026 17:42", who: "เจ้าของเว็บ", what: "เชิญ ทีมเนื้อหา 2 เป็นคนแก้เนื้อหา", area: "users" },
-  { at: "20 ธ.ค. 2026 09:13", who: "ทีมเนื้อหา 1", what: "เพิ่มรูปของ โรงแรมม่านฟ้าริมอ่าว", area: "hotels" },
-  { at: "19 ธ.ค. 2026 14:30", who: "ผู้ดูแล 1", what: "สลับลำดับเว็บจอง", area: "partners" },
-  { at: "18 ธ.ค. 2026 10:08", who: "เจ้าของเว็บ", what: "ตั้งค่าวิธีเข้าสู่ระบบ", area: "system" },
+  { at: "21 ธ.ค. 2026 16:20", who: team[1].name, what: "แก้ราคาข้อเสนอของ เดอะ พาล์ม พัทยา", area: "hotels" },
+  { at: "21 ธ.ค. 2026 11:05", who: team[2].name, what: "แก้คำถามที่พบบ่อย", area: "content" },
+  { at: "20 ธ.ค. 2026 17:42", who: team[0].name, what: `เชิญ ${team[3].name} เป็นคนแก้เนื้อหา`, area: "users" },
+  { at: "20 ธ.ค. 2026 09:13", who: team[2].name, what: "เพิ่มรูปของ โรงแรมม่านฟ้าริมอ่าว", area: "hotels" },
+  { at: "19 ธ.ค. 2026 14:30", who: team[1].name, what: "สลับลำดับเว็บจอง", area: "partners" },
+  { at: "18 ธ.ค. 2026 10:08", who: team[0].name, what: "ตั้งค่าวิธีเข้าสู่ระบบ", area: "system" },
 ];
-export const logStore = createStore<LogItem[]>("gmh.log", [], undefined, true);
+export const logStore = createStore<LogItem[]>("gmh.log", [], renew, true);
 export function addLog(what: string, area: Area, who = roles[session.get() ?? "viewer"].name) {
   const at = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
   logStore.set((l) => [{ at, who, what, area }, ...l].slice(0, 100));

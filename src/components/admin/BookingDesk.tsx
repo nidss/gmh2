@@ -213,7 +213,7 @@ export function IncomeTable({ list, url }: { list: Booking[]; url: (id: string) 
         const m = money(b);
         return (
           <Row key={b.id}>
-            <Cell at={1} span={2}><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}<span className="md:hidden"> · เช็กเอาต์ {formatDate(b.checkOut)}</span></span></Cell>
+            <Cell at={1} span={2}><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}<span className="block md:hidden">เช็กเอาต์ {formatDate(b.checkOut)}</span></span></Cell>
             <Cell at={6} className="whitespace-nowrap max-md:hidden">{formatDate(b.checkOut)}</Cell>
             <Cell at={2} end className="max-md:self-start"><StatusBadge b={b} /></Cell>
             <Cell at={3} label="ยอดจอง" className="md:text-right">{baht(m.base, 0)}</Cell>

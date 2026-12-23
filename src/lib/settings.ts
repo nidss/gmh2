@@ -94,8 +94,8 @@ const first = { privacy, terms };
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** ชุดค่าตั้ง: เก็บเฉพาะกลุ่มที่ต่างจากค่าเริ่มต้น */
-export function createSettings<T extends object>(key: string, defaults: T) {
-  const store = createStore<Partial<T>>(key, {}, undefined, true);
+export function createSettings<T extends object>(key: string, defaults: T, revive?: (o: Partial<T>) => Partial<T>) {
+  const store = createStore<Partial<T>>(key, {}, revive, true);
   const keep = (o: Partial<T>, test: (k: keyof T) => boolean) => Object.fromEntries(Object.entries(o).filter(([k]) => test(k as keyof T))) as Partial<T>;
   return {
     store,

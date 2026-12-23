@@ -2,6 +2,7 @@
 
 import type { Offer } from "./data";
 import { addDays, nightsBetween, todayIso } from "./dates";
+import { companies, frontDesk, guests, hoteliers, renew } from "./people";
 import { createSettings } from "./settings";
 import { createStore, defaultSearch, type Search } from "./store";
 
@@ -59,13 +60,13 @@ export type Deal = {
 const room = (id: string, name: string, photo: string, price: number, more: Partial<Room> = {}): Room => ({ id, name, photo, beds: "เตียงใหญ่ 1 เตียง", guests: 2, units: 5, price, weekend: price + 200, breakfast: true, freeDays: 3, on: true, ...more });
 const deal = (id: string, n: number, status: DealStatus, more: Partial<Deal>): Deal => ({
   id, status, open: true, commission: 15, payout: "monthly", answerHours: 24, start: "2026-11-01", end: "2027-12-31", leadDays: 1, checkIn: "14:00", checkOut: "12:00",
-  contact: { name: `เจ้าของโรงแรม ${n}`, email: `hotel${n}@example.com`, phone: `080-000-010${n}` },
-  bank: { bank: "", name: "", number: "" }, rooms: [], days: {}, staff: [{ id: "s1", name: `เจ้าของโรงแรม ${n}`, email: `hotel${n}@example.com`, role: "owner" }], ...more,
+  contact: { ...hoteliers[n - 1], phone: `080-000-010${n}` },
+  bank: { bank: "", name: "", number: "" }, rooms: [], days: {}, staff: [{ id: "s1", ...hoteliers[n - 1], role: "owner" }], ...more,
 });
 export const direct = createSettings<{ deals: Deal[] }>("gmh.direct", {
   deals: [
     deal("hotel-7", 1, "live", {
-      bank: { bank: "กสิกรไทย", name: "บริษัท โรงแรม 1 จำกัด", number: "000-0-00001-0" },
+      bank: { bank: "กสิกรไทย", name: companies[0], number: "000-0-00001-0" },
       rooms: [
         room("deluxe", "ห้องดีลักซ์ วิวสวน", "hotel7", 3990),
         room("sea", "ห้องวิวทะเล", "hotel1", 4890, { units: 3, weekend: 5290, freeDays: 7 }),
@@ -76,22 +77,22 @@ export const direct = createSettings<{ deals: Deal[] }>("gmh.direct", {
         deluxe: Object.fromEntries(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"].map((d) => [d, { price: 5490 }])),
         sea: { "2026-12-31": { price: 6990, units: 2 }, "2027-01-01": { closed: true } },
       },
-      staff: [{ id: "s1", name: "เจ้าของโรงแรม 1", email: "hotel1@example.com", role: "owner" }, { id: "s2", name: "พนักงานต้อนรับ 1", email: "front1@example.com", role: "front" }],
+      staff: [{ id: "s1", ...hoteliers[0], role: "owner" }, { id: "s2", ...frontDesk, role: "front" }],
     }),
     deal("hotel-8", 2, "live", {
-      commission: 12, payout: "twice", answerHours: 12, bank: { bank: "กรุงเทพ", name: "บริษัท โรงแรม 2 จำกัด", number: "000-0-00002-0" },
+      commission: 12, payout: "twice", answerHours: 12, bank: { bank: "กรุงเทพ", name: companies[1], number: "000-0-00002-0" },
       rooms: [
         room("teak", "ห้องไม้สัก", "hotel8", 1290, { breakfast: false, weekend: 1490, freeDays: 1, units: 8 }),
         room("garden", "ห้องระเบียงสวน", "hotel5", 1690, { beds: "เตียงเดี่ยว 2 เตียง", units: 4 }),
       ],
     }),
     deal("hotel-6", 3, "review", {
-      start: "2027-01-01", bank: { bank: "ไทยพาณิชย์", name: "บริษัท โรงแรม 3 จำกัด", number: "000-0-00003-0" },
+      start: "2027-01-01", bank: { bank: "ไทยพาณิชย์", name: companies[2], number: "000-0-00003-0" },
       rooms: [room("studio", "ห้องสตูดิโอ", "hotel6", 1790, { units: 6 })],
     }),
     deal("hotel-4", 4, "invited", { commission: 18, start: "2027-01-15" }),
   ],
-});
+}, renew);
 
 /** โรงแรมที่กำลังดูในหน้าโรงแรม เลือกเข้าได้เลยเพราะเดโม่ไม่มีรหัสผ่าน */
 export const partnerSession = createStore<{ hotel: string; role: PartnerRole } | null>("gmh.partner", null, undefined, true);
@@ -183,7 +184,7 @@ function firstBookings(): Booking[] {
     const created = now - ago * HOUR;
     const b: Booking = {
       ...draftBooking(d, r, { checkIn, checkOut: addDays(checkIn, nights), rooms: more?.rooms ?? 1, guests: more?.guests ?? r.guests }),
-      id: `GMH-${1042 + i}`, pay: "card", guest: { name: `ผู้เข้าพัก ${i + 1}`, email: `guest${i + 1}@example.com`, phone: `080-000-00${`${i + 1}`.padStart(2, "0")}` }, note: "",
+      id: `GMH-${1042 + i}`, pay: "card", guest: { ...guests[i], phone: `080-000-00${`${i + 1}`.padStart(2, "0")}` }, note: "",
       status, created, answerBy: created + d.answerHours * HOUR, log: [{ at: created, by: "guest", what: "ส่งคำขอจอง" }], ...more,
     };
     const answered = created + 2 * HOUR;
@@ -200,7 +201,7 @@ function firstBookings(): Booking[] {
   });
 }
 /** null = ยังไม่มีใครแก้ ใช้ชุดแรก (คำนวณเฉพาะในเบราว์เซอร์เพราะอิงวันนี้) */
-export const bookingStore = createStore<Booking[] | null>("gmh.bookings", null, (v) => v ?? (typeof window === "undefined" ? null : firstBookings()), true);
+export const bookingStore = createStore<Booking[] | null>("gmh.bookings", null, (v) => renew(v) ?? (typeof window === "undefined" ? null : firstBookings()), true);
 /** รหัสการจองที่ทำจากเบราว์เซอร์นี้ */
 export const myBookings = createStore<string[]>("gmh.mine", [], undefined, true);
 
