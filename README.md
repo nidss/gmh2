@@ -3,6 +3,8 @@
 เว็บเทียบราคาที่พัก สร้างจาก Figma (section "GMH - Home") ด้วย Next.js, TypeScript และ Tailwind CSS
 export เป็นไฟล์ static ทั้งหมด ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง: ที่พักและราคาอยู่ใน `src/lib/data.ts` เมืองและประเทศอยู่ใน `src/lib/places.ts` รีวิวอยู่ใน `src/lib/reviews.ts` ราคาย้อนหลังอยู่ใน `src/lib/priceTrend.ts`
 
+รับช่วงต่อ เริ่มอ่านที่ [handoff สำหรับนักพัฒนา](docs/handoff.md) หรือ [handoff สำหรับทีมการตลาด](docs/handoff-marketing.md)
+
 ## เริ่มใช้งาน
 
 ```bash
@@ -93,6 +95,15 @@ npm run dev
 
 แถบค้นหาอยู่บนสุดและ sticky เมื่อเลื่อนถึง section ราคาจะแปลงร่างเป็นช่องค้นหาในกล่องสีฟ้า และย้อนกลับเมื่อเลื่อนขึ้น
 ดู `src/components/SearchMorph.tsx` (จุดเริ่มเล่นคือ `TRIGGER` ความเร็วคือ `DURATION`)
+
+## ทดสอบ
+
+```bash
+npm run build
+npm test
+```
+
+ครั้งแรกรัน `npx playwright install chromium` ก่อน ชุดเทสต์อยู่ใน `tests/` ดูรายละเอียดใน [docs/handoff.md](docs/handoff.md#เทสต์)
 
 ## Deploy
 
