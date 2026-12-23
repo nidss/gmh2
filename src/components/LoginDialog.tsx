@@ -8,14 +8,13 @@ import apple from "@/assets/brand/apple.svg";
 import facebook from "@/assets/brand/facebook.svg";
 import google from "@/assets/brand/google.svg";
 import line from "@/assets/brand/line.svg";
+import { signIn, type Account } from "@/lib/account";
 import { content } from "@/lib/content";
 import { btn, link, toast } from "./ui";
 
 type View = "choose" | "email" | "create";
 const EVENT = "gmh:login";
 export const openLogin = (view: View = "choose") => window.dispatchEvent(new CustomEvent(EVENT, { detail: view }));
-
-const DEMO = "ระบบบัญชียังไม่เปิดใช้งานในเวอร์ชันนี้";
 
 export function Field({
   label, icon: Icon, hint, secret = false, ...input
@@ -59,12 +58,17 @@ export function LoginDialog() {
 
   const { methods } = content.login;
   const close = () => ref.current?.close();
-  // ยังไม่มีระบบหลังบ้าน จึงไม่ส่งและไม่เก็บอีเมลหรือรหัสผ่านที่กรอก
+  const enter = (account: Account, isNew = false) => {
+    signIn(account, isNew);
+    close();
+    toast(isNew ? "สร้างบัญชีแล้ว" : "เข้าสู่ระบบแล้ว");
+  };
+  // ยังไม่มีระบบหลังบ้าน จึงเข้าได้ทุกอีเมล จำแค่อีเมลไว้ในเบราว์เซอร์นี้ ไม่ส่งและไม่เก็บรหัสผ่าน
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get("email"));
     e.currentTarget.reset();
-    close();
-    toast(DEMO);
+    enter({ name: email.split("@")[0], email, via: "อีเมล", password: true }, view === "create");
   };
   const terms = (
     <p className="text-center text-[13px]/[21px] text-muted">
@@ -100,7 +104,7 @@ export function LoginDialog() {
           <p className="text-[15px]/[24px] text-muted">บันทึกที่พักที่ชอบ แล้วกลับมาดูราคาต่อได้จากทุกเครื่อง</p>
           <div className="flex flex-col gap-2.5">
             {([["google", "Google", google], ["facebook", "Facebook", facebook], ["apple", "Apple", apple], ["line", "LINE", line]] as const).filter(([id]) => methods[id]).map(([, name, src]) => (
-              <button key={name} type="button" className={method} onClick={() => { close(); toast(DEMO); }}>
+              <button key={name} type="button" className={method} onClick={() => enter({ name: "มินตรา", email: "mintra@example.com", via: name, password: false })}>
                 <Image src={src} alt="" className="absolute left-[17px]" />
                 ดำเนินการต่อด้วย {name}
               </button>

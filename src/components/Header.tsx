@@ -7,7 +7,9 @@ import { useCallback, useRef, useState } from "react";
 import cn from "@/assets/flags/cn.svg";
 import th from "@/assets/flags/th.svg";
 import us from "@/assets/flags/us.svg";
+import { accountStore } from "@/lib/account";
 import { content } from "@/lib/content";
+import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Brand";
 import { openLogin } from "./LoginDialog";
 import { useDismiss } from "./SearchFields";
@@ -57,6 +59,7 @@ function LanguageMenu() {
 }
 
 export function Header() {
+  const account = accountStore.use();
   const icon = "hidden size-11 place-items-center rounded-full text-muted hover:bg-soft lg:grid";
   const word = "hidden h-11 px-2 text-[14px] font-semibold hover:text-link lg:block";
   return (
@@ -70,10 +73,12 @@ export function Header() {
           <button type="button" className={icon} aria-label="โหมดมืด" onClick={soon("โหมดมืด")}><Moon size={18} /></button>
           <button type="button" className={word} aria-label="สกุลเงิน THB" onClick={soon("เปลี่ยนสกุลเงิน")}>THB</button>
           <LanguageMenu />
-          <button type="button" onClick={() => openLogin()} className={`${btn} h-10 gap-[9px] rounded-xl px-3 text-[14px] md:h-11 md:px-[23px] lg:ml-1`}>
-            <UserRound size={20} />
-            เข้าสู่ระบบ
-          </button>
+          {account ? <AccountMenu account={account} /> : (
+            <button type="button" onClick={() => openLogin()} className={`${btn} h-10 gap-[9px] rounded-xl px-3 text-[14px] md:h-11 md:px-[23px] lg:ml-1`}>
+              <UserRound size={20} />
+              เข้าสู่ระบบ
+            </button>
+          )}
         </div>
       </div>
     </header>

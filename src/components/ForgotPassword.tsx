@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft, Check, Lock, Mail } from "lucide-react";
+import { ArrowLeft, Lock, Mail } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Field, openLogin } from "./LoginDialog";
+import { NewPasswordFields, useNewPassword } from "./NewPasswordFields";
 import { btn, link, toast } from "./ui";
 
 const RESEND = 45;
@@ -68,25 +69,17 @@ function LinkSent({ email, onChange }: { email: string; onChange: () => void }) 
 
 function NewPassword() {
   const router = useRouter();
-  const [first, setFirst] = useState("");
-  const [second, setSecond] = useState("");
-  const [error, setError] = useState("");
-  const long = first.length >= 8;
+  const next = useNewPassword();
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (first !== second) return setError("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
+    if (!next.check()) return;
     router.push("/th");
     toast("ระบบบัญชียังไม่เปิดใช้งานในเวอร์ชันนี้ รหัสผ่านไม่ได้ถูกบันทึก");
   };
   return (
     <Panel Icon={Lock} title="ตั้งรหัสผ่านใหม่" sub="สำหรับบัญชี name@example.com">
       <form className="flex flex-col gap-[22px]" onSubmit={submit}>
-        <div className="flex flex-col gap-4">
-          <Field label="รหัสผ่านใหม่" icon={Lock} secret required minLength={8} autoComplete="new-password" value={first} onChange={(e) => setFirst(e.target.value)}
-            hint={<span className={`mt-1 flex items-center gap-2 text-[14px]/[22px] font-medium ${long ? "text-success" : "text-muted"}`}><Check size={16} />อย่างน้อย 8 ตัวอักษร</span>} />
-          <Field label="ยืนยันรหัสผ่านใหม่" icon={Lock} secret required autoComplete="new-password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" value={second} onChange={(e) => { setSecond(e.target.value); setError(""); }}
-            hint={error && <span role="alert" className="text-[14px]/[22px] font-medium text-[#b3261e]">{error}</span>} />
-        </div>
+        <div className="flex flex-col gap-4"><NewPasswordFields {...next} /></div>
         <button className={`${btn} h-[50px] rounded-xl text-[16px]`}>บันทึกรหัสผ่านใหม่</button>
       </form>
     </Panel>

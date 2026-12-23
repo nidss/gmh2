@@ -1,15 +1,17 @@
 "use client";
 
-import { ChevronRight, Heart, History, Search } from "lucide-react";
+import { ChevronRight, Heart, History, MapPin, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import emptyRecent from "@/assets/photos/empty-recent.webp";
 import emptySaved from "@/assets/photos/empty-saved.webp";
 import emptySearches from "@/assets/photos/empty-searches.webp";
 import { baht, bestPerProvider, getHotel, hotelHref, minPrice, type Hotel } from "@/lib/data";
-import { getCity } from "@/lib/places";
+import { getCity, placeText } from "@/lib/places";
+import { hotelReviews } from "@/lib/reviews";
 import { formatRange } from "@/lib/dates";
 import { draftStore, guestText, historyStore, recentStore, savedStore, searchStore } from "@/lib/store";
+import { ReviewSummary } from "./Reviews";
 import { btn, card, SaveButton, Stars } from "./ui";
 
 type Tab = "saved" | "recent" | "searches";
@@ -48,7 +50,7 @@ export function Library({ tab }: { tab: Tab }) {
       <div className={`flex items-end justify-between gap-4 ${tab === "saved" ? "pt-9" : "pt-[26px]"}`}>
         <div>
           <h1 className="text-[28px]/[37px] font-bold">{title}</h1>
-          <p className={`text-muted ${tab === "saved" ? "text-[15px]/[25px]" : "text-[14px]/[22px]"}`}>{tab === "saved" ? `${count} ที่พัก` : "ผู้เยี่ยมชมในเบราว์เซอร์นี้"}</p>
+          <p className={`text-muted ${tab === "saved" ? "text-[15px]/[25px]" : "text-[14px]/[22px]"}`}>{tab === "saved" || count ? `${count} ${tab === "searches" ? "รายการ" : "ที่พัก"}` : "ผู้เยี่ยมชมในเบราว์เซอร์นี้"}</p>
         </div>
         {tab !== "saved" && count > 0 && <button type="button" onClick={clear} className="text-[14px] font-semibold text-link hover:underline">ล้างประวัติ</button>}
       </div>
@@ -67,7 +69,7 @@ export function Library({ tab }: { tab: Tab }) {
                 <span className="grid size-[68px] place-items-center rounded-[10px] bg-tint text-link"><Search size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{getCity(s.city)?.name}</span>
-                  <span className="block text-[14px]/[22px] text-muted">{formatRange(s.checkIn, s.checkOut)} · {guestText(s)}</span>
+                  <span className="block text-[14px]/[22px] text-muted">{formatRange(s.checkIn, s.checkOut)}<span className="max-md:hidden"> · </span><span className="max-md:block">{guestText(s)}</span></span>
                 </span>
                 <ChevronRight size={18} className="text-muted" />
               </Link>
@@ -77,15 +79,17 @@ export function Library({ tab }: { tab: Tab }) {
       ) : (
         <ul className="grid gap-5 pt-7 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((h) => (
-            <li key={h.id} className={`${card} relative overflow-hidden rounded-2xl`}>
-              <Link href={hotelHref(h.id)} className="group block">
-                <Image src={h.photo} alt="" className="h-[190px] w-full object-cover" />
-                <span className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
-                  <span className="text-[17px]/[26px] font-bold group-hover:text-link">{h.name}</span>
-                  <Stars n={h.stars} size={14} gap={2} />
-                  <span className="text-[14px]/[22px] text-muted">{h.offers.length ? <>ต่ำสุด <b className="text-ink">{baht(minPrice(h))}</b> จาก {bestPerProvider(h.offers).length} เว็บ</> : "ไม่มีห้องว่างในวันที่เลือก"}</span>
-                </span>
-              </Link>
+            <li key={h.id} className={`${card} relative flex flex-col overflow-hidden rounded-2xl`}>
+              <Link href={hotelHref(h.id)} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[190px] w-full object-cover" /></Link>
+              <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
+                <div className="flex flex-wrap items-center gap-x-2">
+                  <h2 className="text-[17px]/[26px] font-bold"><Link href={hotelHref(h.id)} className="hover:text-link">{h.name}</Link></h2>
+                  <Stars n={h.stars} />
+                </div>
+                <p className="mt-0.5 flex items-center gap-1.5 text-[14px]/[22px] text-muted"><MapPin size={15} />{placeText(h.city)}</p>
+                {hotelReviews[h.id] ? <ReviewSummary data={hotelReviews[h.id]!} href={`${hotelHref(h.id)}#reviews`} className="mt-3" /> : <p className="mt-3 flex h-8 items-center text-[14px]/[22px] text-muted">ยังไม่มีรีวิว</p>}
+                <p className="mt-auto pt-3.5"><span className="block border-t border-line pt-3 text-[14px]/[22px] text-muted">{h.offers.length ? <>ต่ำสุด <b className="text-[17px] text-link">{baht(minPrice(h))}</b> จาก {bestPerProvider(h.offers).length} เว็บ</> : "ไม่มีห้องว่างในวันที่เลือก"}</span></p>
+              </div>
               <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
             </li>
           ))}
