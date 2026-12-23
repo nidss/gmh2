@@ -30,6 +30,11 @@ export function formatDate(iso: string, withYear = true) {
   return `${d} ${SHORT[m]}${withYear ? ` ${y}` : ""}`;
 }
 
+export function formatMonth(iso: string) {
+  const { y, m } = parts(iso);
+  return `${SHORT[m]} ${y}`;
+}
+
 export function formatRange(a: string, b: string, { year = true, dash = "-" } = {}) {
   const crossYear = parts(a).y !== parts(b).y;
   return `${formatDate(a, year && crossYear)} ${dash} ${formatDate(b, year)}`;

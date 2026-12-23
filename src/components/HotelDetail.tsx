@@ -11,6 +11,7 @@ import { ProviderLogo } from "./Brand";
 import { Gallery } from "./Gallery";
 import { LocationCard } from "./LocationCard";
 import { PriceSearch } from "./HotelSearch";
+import { PriceTrend } from "./PriceTrend";
 import { Reviews } from "./Reviews";
 import { SearchBar } from "./SearchBar";
 import { SearchGhost, useSearchMorph } from "./SearchMorph";
@@ -165,6 +166,8 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
               <p className={`${card} rounded-[20px] p-6 text-[15px]/[24px] text-muted`}>ยังไม่มีรีวิวสำหรับที่พักนี้</p>
             </section>
           )}
+
+          <PriceTrend hotel={hotel} />
         </div>
 
         <aside className="flex w-full flex-col gap-4 lg:w-[396px]">
@@ -216,7 +219,7 @@ function IconBox({ Icon }: { Icon: typeof Building2 }) {
 }
 
 function SectionLinks() {
-  const items = [["prices", "ราคา"], ["overview", "ภาพรวม"], ["location", "ที่ตั้ง"], ["amenities", "สิ่งอำนวยความสะดวก"], ["reviews", "รีวิว"], ["nearby", "ที่พักใกล้เคียง"]];
+  const items = [["prices", "ราคา"], ["overview", "ภาพรวม"], ["location", "ที่ตั้ง"], ["amenities", "สิ่งอำนวยความสะดวก"], ["reviews", "รีวิว"], ["trend", "เทรนด์ราคา"], ["nearby", "ที่พักใกล้เคียง"]];
   const [active, setActive] = useState("prices");
   return items.map(([id, label]) => (
     <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined} className={`relative flex items-center ${active === id ? "font-semibold text-link" : "hover:text-link"}`}>

@@ -1,7 +1,7 @@
 # Go More Hub
 
 เว็บเทียบราคาที่พัก สร้างจาก Figma (section "GMH - Home") ด้วย Next.js, TypeScript และ Tailwind CSS
-export เป็นไฟล์ static ทั้งหมด ราคา รีวิว และที่พักเป็นข้อมูลตัวอย่างใน `src/lib/data.ts`
+export เป็นไฟล์ static ทั้งหมด ข้อมูลทั้งหมดเป็นข้อมูลตัวอย่าง: ที่พักและราคาอยู่ใน `src/lib/data.ts` รีวิวอยู่ใน `src/lib/reviews.ts` ราคาย้อนหลังอยู่ใน `src/lib/priceTrend.ts`
 
 ## เริ่มใช้งาน
 
