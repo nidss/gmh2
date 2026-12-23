@@ -64,7 +64,7 @@ export function Page({ title, back, about, actions, preview = "/th", children }:
 
 export function Card({ title, about, action, flush = false, className = "", children }: { title?: ReactNode; about?: ReactNode; action?: ReactNode; flush?: boolean; className?: string; children: ReactNode }) {
   return (
-    <section className={`${card} min-w-0 rounded-2xl ${className}`}>
+    <section data-titled={title ? "" : undefined} className={`group/card ${card} min-w-0 rounded-2xl ${className}`}>
       {title && (
         <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-[18px] ${flush ? "pb-3.5" : ""}`}>
           <div>
@@ -150,7 +150,7 @@ export function Tabs({ items, value, onChange, label }: { items: [string, string
 /** ตารางเลื่อนแนวนอนเองเมื่อจอแคบ */
 export function Table({ head, children, min = 720 }: { head: ReactNode[]; children: ReactNode; min?: number }) {
   return (
-    <div className="relative overflow-x-auto border-line max-md:not-first:border-t">
+    <div className="relative overflow-x-auto border-line max-md:not-first:border-t max-md:group-data-titled/card:border-t">
       <table role="table" className="w-full border-collapse text-left text-[14px]/[22px] max-md:block md:min-w-(--min)" style={{ "--min": `${min}px` } as CSSProperties}>
         <thead className="border-y border-line bg-soft text-[13px]/[20px] text-muted max-md:hidden">
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5">{h}</th>)}</tr>
