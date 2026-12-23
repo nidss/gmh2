@@ -372,7 +372,7 @@ export function PhotoField({ label, id, error, contain = false, onChange }: { la
       <span className="text-[14px]/[22px] font-medium">{label}</span>
       {id ? (
         <div className="flex items-center gap-4">
-          <span className={`rounded-[9px] ${up.over ? "ring-2 ring-primary" : ""} ${contain ? "border border-line p-2.5" : ""}`}><Thumb id={id} className={contain ? "h-10 w-[126px] object-contain!" : "h-[84px] w-[126px]"} /></span>
+          <span className={`shrink-0 rounded-[9px] ${up.over ? "ring-2 ring-primary" : ""} ${contain ? "border border-line p-2.5" : ""}`}><Thumb id={id} className={contain ? "h-10 w-[126px] object-contain!" : "h-[84px] w-[126px]"} /></span>
           <span className="flex min-w-0 flex-col gap-1.5"><UploadInput up={up} label="อัปโหลดรูปใหม่" name={`อัปโหลดรูปใหม่ ${label}`} /><span className="text-[13px]/[20px] text-balance text-muted">{uploadHint}</span></span>
         </div>
       ) : <UploadInput box up={up} label="อัปโหลดรูป" name={`อัปโหลดรูป ${label}`} className="min-h-[132px]" />}
