@@ -1,5 +1,5 @@
 import {
-  Building2, ChartNoAxesCombined, CircleQuestionMark, Earth, FileText, Globe, History, House, Images, KeyRound, LayoutDashboard, ListChecks, Mail, MapPin,
+  Banknote, Building2, CalendarCheck, ChartNoAxesCombined, CircleQuestionMark, Earth, FileText, Globe, Handshake, History, House, Images, KeyRound, LayoutDashboard, ListChecks, Mail, MapPin,
   Network, PanelBottom, RefreshCw, ScanSearch, Settings, ShieldCheck, Sparkles, Star, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 import type { Area } from "@/lib/office";
@@ -24,6 +24,14 @@ export const menu: { title: string; items: Item[] }[] = [
       { path: "providers", name: "เว็บจอง", Icon: Network, area: "partners" },
       { path: "fetch", name: "การดึงราคา", Icon: RefreshCw, area: "partners" },
       { path: "reports", name: "รายงานคลิก", Icon: ChartNoAxesCombined, area: "reports" },
+    ],
+  },
+  {
+    title: "โรงแรมที่ดีลตรง",
+    items: [
+      { path: "direct", name: "สัญญาโรงแรม", Icon: Handshake, area: "direct" },
+      { path: "bookings", name: "การจอง", Icon: CalendarCheck, area: "direct" },
+      { path: "payouts", name: "โอนเงินให้โรงแรม", Icon: Banknote, area: "direct" },
     ],
   },
   {
@@ -58,6 +66,9 @@ export const subPages: Item[] = [
   { path: "hotels/new", name: "เพิ่มที่พัก", Icon: Building2, area: "hotels" },
   { path: "cities/edit", name: "แก้ไขเมือง", Icon: MapPin, area: "hotels" },
   { path: "providers/edit", name: "ตั้งค่าเว็บจอง", Icon: Network, area: "partners" },
+  { path: "direct/new", name: "เพิ่มสัญญา", Icon: Handshake, area: "direct" },
+  { path: "direct/edit", name: "สัญญาโรงแรม", Icon: Handshake, area: "direct" },
+  { path: "bookings/view", name: "รายละเอียดการจอง", Icon: CalendarCheck, area: "direct" },
   { path: "admins/invite", name: "เชิญผู้ดูแล", Icon: Mail, area: "users" },
 ];
 export const pages = [...menu.flatMap((g) => g.items), ...subPages];

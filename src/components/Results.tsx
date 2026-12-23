@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, Star } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, MapPin, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -229,13 +229,13 @@ function Row({ hotel: h, offers, units, stayText, place }: { hotel: Hotel; offer
             <p className="text-[24px]/[30px] font-bold">{baht(best.price * units)}</p>
             <p className="text-[12.5px]/[20px] text-muted">รวม {stayText}</p>
           </div>
-          <OfferLink hotel={h} offer={best} className={`${btn} h-11 w-[107.6px] gap-2 rounded-[11px] text-[14px]`}>ดูข้อเสนอ<ArrowUpRight size={17} /></OfferLink>
+          <OfferLink hotel={h} offer={best} className={`${btn} h-11 w-[107.6px] gap-2 rounded-[11px] text-[14px]`}>{best.provider === "direct" ? <>จองเลย<ArrowRight size={17} /></> : <>ดูข้อเสนอ<ArrowUpRight size={17} /></>}</OfferLink>
         </div>
         {shown.map((o) => (
           <OfferLink key={o.id} hotel={h} offer={o} className="group flex h-[59px] flex-col justify-center gap-1 border-t border-line">
             <span className="flex items-center justify-between">
               <ProviderLogo id={o.provider} size={25.5} />
-              <span className="flex items-center gap-[7px] text-[16px]/[20px] font-semibold group-hover:text-link">{baht(o.price * units)}<ArrowUpRight size={16} className="text-link" /></span>
+              <span className="flex items-center gap-[7px] text-[16px]/[20px] font-semibold group-hover:text-link">{baht(o.price * units)}{o.provider === "direct" ? <ArrowRight size={16} className="text-link" /> : <ArrowUpRight size={16} className="text-link" />}</span>
             </span>
             <Conditions offer={o} withRoom className="text-[13px]/[18.9px]" />
           </OfferLink>

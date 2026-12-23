@@ -21,7 +21,8 @@ export function Redirect() {
   const { nights, rooms, units } = stay(s);
   const hotel = getHotel(params.get("hotel"));
   const offer = hotel?.offers.find((o) => o.id === params.get("offer"));
-  const url = hotel && offer && offerUrl(providers[offer.provider], { hotel: hotel.name, checkin: s.checkIn, checkout: s.checkOut, guests: s.guests, rooms: s.rooms });
+  const from = offer && offer.provider !== "direct" ? providers[offer.provider] : null;
+  const url = hotel && from && offerUrl(from, { hotel: hotel.name, checkin: s.checkIn, checkout: s.checkOut, guests: s.guests, rooms: s.rooms });
 
   useEffect(() => {
     if (!url) return;
@@ -29,7 +30,7 @@ export function Redirect() {
     return () => clearTimeout(t);
   }, [url]);
 
-  if (!hotel || !offer)
+  if (!hotel || !offer || !from)
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-5 px-4 text-center">
         <Logo />
@@ -38,7 +39,7 @@ export function Redirect() {
       </main>
     );
 
-  const name = providers[offer.provider].name;
+  const { name } = from;
   return (
     <main className="flex min-h-screen flex-col items-center px-4 pt-24 pb-16 md:pt-[180px]">
       <div className="flex items-center gap-4 md:gap-9">
@@ -72,7 +73,7 @@ export function Redirect() {
         </div>
       </div>
       <p className="pt-3.5 text-center text-[14px]/[22px] text-muted">ราคาบน {name} อาจเปลี่ยนแปลง โปรดตรวจสอบอีกครั้งก่อนจอง</p>
-      <p className="pt-2.5 text-center text-[14px]/[22px] text-muted">หากรอนานแล้วยังไม่ไป <a href={url} className="text-link underline underline-offset-2">คลิกที่นี่</a></p>
+      <p className="pt-2.5 text-center text-[14px]/[22px] text-muted">หากรอนานแล้วยังไม่ไป <a href={url!} className="text-link underline underline-offset-2">คลิกที่นี่</a></p>
     </main>
   );
 }

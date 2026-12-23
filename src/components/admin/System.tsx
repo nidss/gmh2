@@ -9,7 +9,7 @@ import facebook from "@/assets/brand/facebook.svg";
 import google from "@/assets/brand/google.svg";
 import line from "@/assets/brand/line.svg";
 import type { LoginId } from "@/lib/content";
-import { addLog, areas, logStore, office, roleIds, roles, samplelog, type Admin, type Area, type Level, type Role } from "@/lib/office";
+import { accessOf, addLog, areas, logStore, office, roleIds, roles, samplelog, type Admin, type Area, type Level, type Role } from "@/lib/office";
 import { site } from "@/lib/settings";
 import { Logo } from "../Brand";
 import { toast } from "../ui";
@@ -85,7 +85,8 @@ export function Invite() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("editor");
-  const { admins, access } = office.merge(office.store.use());
+  const all = office.merge(office.store.use());
+  const { admins } = all;
   const [tried, setTried] = useState(false);
   const error = !/^\S+@\S+\.\S+$/.test(email) ? "ใส่อีเมลให้ถูกต้อง" : admins.some((a) => a.email === email) ? "มีผู้ดูแลที่ใช้อีเมลนี้แล้ว" : "";
   const send = () => {
@@ -114,7 +115,7 @@ export function Invite() {
         </Card>
         <Card title={`${roles[role].name}ทำอะไรได้บ้าง`} flush>
           <ul className="border-t border-line">
-            {(Object.keys(areas) as Area[]).map((a) => <li key={a} className="flex min-h-11 items-center justify-between gap-3 border-b border-line px-5 py-2 text-[14px]/[22px] last:border-0">{areas[a]}<LevelMark level={access[role][a]} /></li>)}
+            {(Object.keys(areas) as Area[]).map((a) => <li key={a} className="flex min-h-11 items-center justify-between gap-3 border-b border-line px-5 py-2 text-[14px]/[22px] last:border-0">{areas[a]}<LevelMark level={accessOf(all, role)[a]} /></li>)}
           </ul>
         </Card>
       </div>
@@ -132,7 +133,7 @@ function LevelMark({ level }: { level: Level }) {
 
 export function Roles() {
   const d = useDraft(office, ["access"], "แก้สิทธิ์ตามบทบาท");
-  const { access } = d.value;
+  const access = Object.fromEntries(roleIds.map((r) => [r, accessOf(d.value, r)])) as Record<Role, Record<Area, Level>>;
   const { admins } = office.merge(office.store.use());
   return (
     <Page title="สิทธิ์ตามบทบาท" about="มีผลกับเมนูและปุ่มแก้ไขทันทีหลังบันทึก บทบาทเจ้าของแก้ไม่ได้ เพื่อไม่ให้ล็อกตัวเองออกจากระบบ" actions={<ResetButton draft={d} />}>

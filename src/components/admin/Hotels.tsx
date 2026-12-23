@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { areaNames, baht, hotelHref, type Amenity, type Area as CityArea, type Offer, type ProviderId } from "@/lib/data";
+import { dealNames, direct } from "@/lib/direct";
 import { addLog } from "@/lib/office";
 import { allReviews, site, type HotelData } from "@/lib/settings";
 import { ProviderLogo } from "../Brand";
@@ -21,6 +22,7 @@ export function HotelList() {
   const d = useDraft(site, ["hotels"], "แก้รายการที่พัก");
   const { cities, providers } = site.merge(site.store.use());
   const { hotels } = d.value;
+  const selling = direct.merge(direct.store.use()).deals.filter((x) => x.status === "live").map((x) => x.id);
   const [text, setText] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
@@ -49,7 +51,7 @@ export function HotelList() {
                     <span><span className="flex items-center gap-2 text-[15px]"><TextLink href={editUrl(h.id)}>{h.name}</TextLink><Stars n={h.stars} size={11} /></span><span className="text-muted">{cityName(h.city)}</span></span>
                   </span>
                 </td>
-                <td><span className="flex items-center gap-2.5">{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
+                <td><span className="flex items-center gap-2.5">{selling.includes(h.id) && <Badge tone="info">ดีลตรง</Badge>}{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
                 <td className="font-semibold whitespace-nowrap">{h.offers.length ? baht(low(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</td>
                 <td className="whitespace-nowrap">{allReviews[h.id] ? <span className="flex items-center gap-1.5"><Star size={14} className="text-star" fill="currentColor" />{allReviews[h.id]!.score.toFixed(1)}</span> : <span className="text-muted">ยังไม่มี</span>}</td>
                 <td><Toggle on={h.on} onChange={(on) => change(h.id, { on })} label={`แสดง ${h.name} บนหน้าเว็บ`} /></td>
@@ -92,7 +94,7 @@ export function HotelEdit() {
 }
 type Part = { h: HotelData; set: (patch: Partial<HotelData>) => void; all: ReturnType<typeof site.merge> };
 
-function Info({ h, set, all }: Part) {
+export function AmenityCard({ h, set, all }: Part) {
   const ok = useEditable();
   const flip = (key: "amenities" | "highlights", a: Amenity) => {
     const has = h[key].includes(a);
@@ -100,6 +102,25 @@ function Info({ h, set, all }: Part) {
     // เลือกให้เด่นได้เฉพาะสิ่งที่มีจริง
     set(key === "amenities" ? { amenities: next, highlights: has ? h.highlights.filter((x) => x !== a) : h.highlights } : { highlights: next });
   };
+  return (
+    <Card title="สิ่งอำนวยความสะดวก" about="ช่องซ้ายคือมีในที่พัก ช่องขวาคือให้โชว์ในผลการค้นหาด้วย เลือกได้ 4 ข้อ">
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {all.amenities.map((a) => {
+          const has = h.amenities.includes(a.id);
+          const star = h.highlights.includes(a.id);
+          return (
+            <li key={a.id} className="flex min-h-11 items-center justify-between border-b border-line text-[15px]/[24px]">
+              <Checkbox label={a.name} disabled={!ok} checked={has} onChange={() => flip("amenities", a.id)} />
+              <Checkbox label={<span className="sr-only">โชว์{a.name}ในผลการค้นหา</span>} size={15} disabled={!ok || !has || (!star && h.highlights.length >= 4)} checked={star} onChange={() => flip("highlights", a.id)} />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function Info({ h, set, all }: Part) {
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
       <div className="flex min-w-0 flex-col gap-5">
@@ -111,20 +132,7 @@ function Info({ h, set, all }: Part) {
           </div>
           <Field label="คำอธิบาย" hint="โชว์ในหัวข้อภาพรวมของหน้าที่พัก"><TextArea rows={4} value={h.overview} onChange={(e) => set({ overview: e.target.value })} /></Field>
         </Card>
-        <Card title="สิ่งอำนวยความสะดวก" about="ช่องซ้ายคือมีในที่พัก ช่องขวาคือให้โชว์ในผลการค้นหาด้วย เลือกได้ 4 ข้อ">
-          <ul className="grid gap-x-8 sm:grid-cols-2">
-            {all.amenities.map((a) => {
-              const has = h.amenities.includes(a.id);
-              const star = h.highlights.includes(a.id);
-              return (
-                <li key={a.id} className="flex min-h-11 items-center justify-between border-b border-line text-[15px]/[24px]">
-                  <Checkbox label={a.name} disabled={!ok} checked={has} onChange={() => flip("amenities", a.id)} />
-                  <Checkbox label={<span className="sr-only">โชว์{a.name}ในผลการค้นหา</span>} size={15} disabled={!ok || !has || (!star && h.highlights.length >= 4)} checked={star} onChange={() => flip("highlights", a.id)} />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+        <AmenityCard {...{ h, set, all }} />
       </div>
       <div className="flex flex-col gap-5">
         <Card title="การแสดงผล"><Toggle on={h.on} onChange={(on) => set({ on })} label="แสดงบนหน้าเว็บ" text={<>แสดงบนหน้าเว็บ<span className="block text-[13px]/[20px] text-muted">ปิดแล้วข้อมูลยังอยู่ เปิดคืนได้ทุกเมื่อ</span></>} /></Card>
@@ -136,7 +144,7 @@ function Info({ h, set, all }: Part) {
 
 const categories = ["ภายนอกที่พัก", "ตัวอย่างห้องพัก", "ห้องน้ำ", "ล็อบบี้", "สระว่ายน้ำ", "อาหารและเครื่องดื่ม", "สปาและฟิตเนส", "สถานที่ใกล้เคียง"];
 
-function Photos({ h, set }: Part) {
+export function Photos({ h, set }: Pick<Part, "h" | "set">) {
   const [adding, setAdding] = useState(false);
   const change = (i: number, patch: Partial<HotelData["gallery"][number]>) => set({ gallery: h.gallery.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
   return (
@@ -159,6 +167,7 @@ function Photos({ h, set }: Part) {
 function Offers({ h, set, all }: Part) {
   const change = (i: number, patch: Partial<Offer>) => set({ offers: h.offers.map((o, k) => (k === i ? { ...o, ...patch } : o)) });
   const ok = useEditable();
+  const deal = direct.merge(direct.store.use()).deals.find((x) => x.id === h.id);
   const add = () => {
     const provider = all.providers.find((p) => !h.offers.some((o) => o.provider === p.id))?.id ?? all.providers[0].id;
     set({ offers: [...h.offers, { id: `${provider}-${Date.now().toString(36)}`, provider, room: "Deluxe Room", breakfast: false, freeCancel: false, price: low(h) || 1000 }] });
@@ -179,7 +188,10 @@ function Offers({ h, set, all }: Part) {
               </tr>
             ))}
           </Table>
-        ) : <Empty>ยังไม่มีราคา ที่พักนี้จะไม่แสดงบนหน้าเว็บจนกว่าจะมีข้อเสนออย่างน้อย 1 รายการ</Empty>}
+        ) : <Empty>ยังไม่มีราคาจากเว็บจอง ที่พักจะแสดงบนหน้าเว็บเมื่อมีข้อเสนออย่างน้อย 1 รายการ หรือมีสัญญาที่เปิดขาย</Empty>}
+      </Card>
+      <Card title="ราคาที่จองกับ Go More Hub" about="โรงแรมที่ทำสัญญากับเราตั้งราคาและห้องว่างเอง" action={<TextLink href={deal ? `/th/admin/direct/edit?id=${h.id}` : `/th/admin/direct/new?hotel=${h.id}`}>{deal ? "ดูสัญญา" : "เพิ่มสัญญา"}</TextLink>}>
+        <p className="flex items-center gap-2.5 text-[15px]/[24px]">{deal ? <><Badge tone={dealNames[deal.status].tone}>{dealNames[deal.status].name}</Badge>{deal.rooms.filter((r) => r.on).length} ห้อง</> : "ที่พักนี้ยังไม่มีสัญญา"}</p>
       </Card>
       <Card title="ราคาเมื่อวาน" about="ใช้คิดป้าย ลด % บนหน้าแรก เว้นว่างถ้าราคาไม่ได้ลด">
         <Field label="ราคาต่ำสุดเมื่อวาน (บาท)" className="max-w-[240px]" hint={h.yesterday && h.yesterday > low(h) ? `ป้ายจะขึ้นว่า ลด ${Math.floor((1 - low(h) / h.yesterday) * 100)}%` : "ตอนนี้ไม่มีป้ายลดราคา"}><Input inputMode="numeric" value={h.yesterday ?? ""} onChange={(e) => set({ yesterday: Number(e.target.value.replace(/\D/g, "")) || undefined })} /></Field>
@@ -230,7 +242,7 @@ export function HotelNew() {
   const setPrice = (i: number, patch: Partial<(typeof prices)[number]>) => setPrices(prices.map((p, k) => (k === i ? { ...p, ...patch } : p)));
   const create = () => {
     setTried(true);
-    if (!v.name.trim() || !priced.length) return;
+    if (!v.name.trim()) return;
     const id = `new-${Date.now().toString(36)}`;
     const near = all.hotels.find((h) => h.city === v.city)?.position ?? { lat: 13.7563, lng: 100.5018 };
     const hotel: HotelData = {
@@ -254,7 +266,7 @@ export function HotelNew() {
             </div>
             <Field label="ที่อยู่ที่แสดง"><Input value={v.address} onChange={put("address")} placeholder="เช่น หาดกะตะ · ภูเก็ต" /></Field>
           </Card>
-          <Card title="ราคาจากเว็บจอง" about="ใส่ราคาเฉพาะเว็บที่มีที่พักนี้ เว้นว่างได้ และเพิ่มห้องอื่นได้ทีหลังที่แท็บข้อเสนอราคา" flush>
+          <Card title="ราคาจากเว็บจอง" about="ใส่ราคาเฉพาะเว็บที่มีที่พักนี้ ถ้าเป็นโรงแรมที่ดีลตรง เว้นว่างได้ทุกเว็บ เพิ่มหรือแก้ทีหลังได้ที่แท็บข้อเสนอราคา" flush>
             <ul className="border-t border-line">
               {prices.map((p, i) => (
                 <li key={p.provider} className="grid grid-cols-[1fr_120px] items-center gap-x-4 gap-y-2.5 border-b border-line px-5 py-3 last:border-0 sm:grid-cols-[130px_1fr_150px]">
@@ -264,7 +276,6 @@ export function HotelNew() {
                 </li>
               ))}
             </ul>
-            {tried && !priced.length && <p role="alert" className="border-t border-line px-5 py-3 text-[13px]/[20px] text-[#a01323]">ใส่ราคาอย่างน้อย 1 เว็บ</p>}
           </Card>
         </div>
         <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={v.photo} onChange={(photo) => setV({ ...v, photo })} /></Card>

@@ -5,6 +5,8 @@ import { photos } from "./photos";
 // ค่าที่เป็น let ในไฟล์นี้คือค่าเริ่มต้น settings.ts จะเปลี่ยนให้เมื่อผู้ดูแลแก้ในหลังบ้าน
 
 export type ProviderId = "agoda" | "trip" | "booking" | "expedia";
+/** direct = โรงแรมที่ทำสัญญากับเรา จองและจ่ายเงินบนเว็บนี้ (ดู direct.ts) */
+export type OfferSource = ProviderId | "direct";
 /** link คือรูปแบบลิงก์ affiliate ใช้เมื่อใส่รหัสแล้วเท่านั้น */
 export type Provider = { name: string; url: string; affiliate: string; link: string };
 export let providers: Record<ProviderId, Provider> = {
@@ -15,6 +17,7 @@ export let providers: Record<ProviderId, Provider> = {
 };
 /** เว็บที่เปิดใช้ เรียงตามลำดับที่โชว์ */
 export let providerIds = Object.keys(providers) as ProviderId[];
+export const sourceName = (id: OfferSource) => (id === "direct" ? "Go More Hub" : providers[id].name);
 
 const amenityDefaults = {
   pool: "สระว่ายน้ำ",
@@ -39,7 +42,7 @@ export type Area = keyof typeof areaNames;
 
 export type Offer = {
   id: string;
-  provider: ProviderId;
+  provider: OfferSource;
   room: string;
   breakfast: boolean;
   freeCancel: boolean;
@@ -354,13 +357,14 @@ export const getHotel = (id: string | null | undefined) => hotels.find((h) => h.
 
 /** ข้อเสนอถูกสุดของแต่ละเว็บ เรียงจากถูกไปแพง */
 export function bestPerProvider(offers: Offer[]) {
-  const best = new Map<ProviderId, Offer>();
+  const best = new Map<OfferSource, Offer>();
   for (const o of offers) {
     const cur = best.get(o.provider);
     if (!cur || o.price < cur.price) best.set(o.provider, o);
   }
   return [...best.values()].sort((a, b) => a.price - b.price);
 }
+/** เป็น Infinity ถ้าโรงแรมดีลตรงไม่มีห้องว่างในวันที่เลือก */
 export const minPrice = (h: Hotel) => Math.min(...h.offers.map((o) => o.price));
 /** ราคาต่ำสุดวันนี้ลดจากเมื่อวานกี่ % ปัดลงเพื่อไม่ให้โชว์เกินจริง เป็น 0 ถ้าไม่ลด */
 export const dropPercent = (h: Hotel) => (h.yesterday ? Math.max(0, Math.floor((1 - minPrice(h) / h.yesterday) * 100)) : 0);

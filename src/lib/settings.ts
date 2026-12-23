@@ -7,7 +7,7 @@ import stylePet from "@/assets/photos/style-pet.webp";
 import stylePool from "@/assets/photos/style-pool.webp";
 import styleSea from "@/assets/photos/style-sea.webp";
 import { content as firstContent, setContent, type Content } from "./content";
-import { amenityFilters, amenityNames, defaultHotels, providerIds, providers, setCatalog, type Amenity, type Hotel, type Provider, type ProviderId } from "./data";
+import { amenityFilters, amenityNames, defaultHotels, providerIds, providers, setCatalog, type Amenity, type Hotel, type Offer, type Provider, type ProviderId } from "./data";
 import { privacy, setLegal, terms, type Block, type Legal } from "./legal";
 import { cities, countries, popularCities, setPlaces, type City, type Country } from "./places";
 import { photos } from "./photos";
@@ -102,13 +102,17 @@ export function createSettings<T extends object>(key: string, defaults: T) {
 export type Settings<T extends object> = ReturnType<typeof createSettings<T>>;
 export const site = createSettings<Site>("gmh.site", defaults);
 
-export const toHotel = (h: HotelData, featured = false): Hotel => ({ ...h, featured, photo: photoOf(h.photo), gallery: h.gallery.map((g) => ({ src: photoOf(g.photo), alt: g.alt, category: g.category })) });
+// direct.ts ใช้ createSettings จากไฟล์นี้ จึงให้ SiteProvider ส่งฟังก์ชันเข้ามาแทนการ import กลับ
+export type DirectSource = { key: string; has: (hotel: string) => boolean; offers: (hotel: string) => Offer[] };
 
-let applied = "{}";
+/** offers อ่านใหม่ทุกครั้ง เพราะราคาของโรงแรมที่ดีลตรงขึ้นกับวันที่ผู้ใช้เลือก */
+export const toHotel = ({ offers, ...h }: HotelData, featured = false, more: (hotel: string) => Offer[] = () => []): Hotel => ({ ...h, get offers() { return [...offers, ...more(h.id)]; }, featured, photo: photoOf(h.photo), gallery: h.gallery.map((g) => ({ src: photoOf(g.photo), alt: g.alt, category: g.category })) });
+
+let applied = "";
 let version = 0;
 /** ใส่ค่าที่แก้ลงในข้อมูลกลางที่หน้าเว็บอ่าน คืนเลขรุ่นที่เปลี่ยนทุกครั้งที่ค่าเปลี่ยน */
-export function applySite(o: Partial<Site>) {
-  const text = JSON.stringify(o);
+export function applySite(o: Partial<Site>, direct: DirectSource) {
+  const text = JSON.stringify(o) + direct.key;
   if (text === applied) return version;
   applied = text;
   const s = site.merge(o);
@@ -125,8 +129,8 @@ export function applySite(o: Partial<Site>) {
     amenityFilters: s.amenities.filter((a) => a.filter).map((a) => a.id),
     hotels: s.hotels
       .filter((h) => h.on && openCities.some((c) => c.id === h.city))
-      .map((h) => toHotel({ ...h, offers: h.offers.filter((x) => on.includes(x.provider)) }, s.recommended.pool.includes(h.id)))
-      .filter((h) => h.offers.length > 0),
+      .map((h) => toHotel({ ...h, offers: h.offers.filter((x) => on.includes(x.provider as ProviderId)) }, s.recommended.pool.includes(h.id), direct.offers))
+      .filter((h) => h.offers.length > 0 || direct.has(h.id)),
   });
   setReviews(Object.fromEntries(Object.entries(allReviews).map(([id, r]) => [id, r && { ...r, list: r.list.filter((_, i) => !s.hiddenReviews.includes(`${id}#${i}`)) }])));
   setLegal(Object.fromEntries((["privacy", "terms"] as const).map((k) => [k, { ...first[k], ...s[k], sections: s[k].sections.map((x) => ({ title: x.title, blocks: toBlocks(x.body) })) }])) as { privacy: Legal; terms: Legal });

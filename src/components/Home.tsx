@@ -187,9 +187,9 @@ function Recommended() {
   // ที่พักในประเทศของผู้ใช้ขึ้นก่อน ไม่ครบ 4 แห่งค่อยเติมจากประเทศอื่น
   const local = (h: Hotel) => Number(getCity(h.city)!.country === country);
   const { auto, ids } = content.recommended;
-  const picked = ids.map(getHotel).filter((h): h is Hotel => Boolean(h));
+  const picked = ids.map(getHotel).filter((h): h is Hotel => Boolean(h?.offers.length));
   const list = !auto ? picked : hotels
-    .filter((h) => h.featured)
+    .filter((h) => h.featured && h.offers.length)
     .sort((a, b) => local(b) - local(a))
     .slice(0, 4)
     .sort((a, b) => local(b) - local(a) || (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));

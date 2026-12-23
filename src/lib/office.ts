@@ -8,7 +8,7 @@ import { createStore } from "./store";
 // รายชื่อ ตัวเลข และสถานะเป็นข้อมูลตัวอย่าง
 
 export type Role = "owner" | "admin" | "editor" | "viewer";
-export type Area = "hotels" | "partners" | "reports" | "content" | "users" | "system";
+export type Area = "hotels" | "partners" | "direct" | "reports" | "content" | "users" | "system";
 /** 0 = เข้าไม่ได้, 1 = ดูอย่างเดียว, 2 = แก้ไขได้ */
 export type Level = 0 | 1 | 2;
 
@@ -22,6 +22,7 @@ export const roleIds = Object.keys(roles) as Role[];
 export const areas: Record<Area, string> = {
   hotels: "ที่พักและจุดหมาย",
   partners: "เว็บจองและ affiliate",
+  direct: "โรงแรมที่ดีลตรง",
   reports: "รายงานคลิก",
   content: "หน้าเว็บและเนื้อหา",
   users: "สมาชิกและผู้ดูแล",
@@ -35,10 +36,10 @@ export type Seo = { id: string; name: string; path: string; title: string; descr
 const place = "ค้นหาและเทียบราคาที่พัก";
 export const office = createSettings("gmh.office", {
   access: {
-    owner: { hotels: 2, partners: 2, reports: 2, content: 2, users: 2, system: 2 },
-    admin: { hotels: 2, partners: 2, reports: 2, content: 2, users: 2, system: 0 },
-    editor: { hotels: 2, partners: 0, reports: 0, content: 2, users: 0, system: 0 },
-    viewer: { hotels: 1, partners: 1, reports: 1, content: 1, users: 0, system: 0 },
+    owner: { hotels: 2, partners: 2, direct: 2, reports: 2, content: 2, users: 2, system: 2 },
+    admin: { hotels: 2, partners: 2, direct: 2, reports: 2, content: 2, users: 2, system: 0 },
+    editor: { hotels: 2, partners: 0, direct: 0, reports: 0, content: 2, users: 0, system: 0 },
+    viewer: { hotels: 1, partners: 1, direct: 1, reports: 1, content: 1, users: 0, system: 0 },
   } as Record<Role, Record<Area, Level>>,
   admins: [
     { id: "a1", name: "เจ้าของเว็บ", email: "owner@example.com", role: "owner", status: "active", seen: "กำลังใช้งาน" },
@@ -71,6 +72,8 @@ export const office = createSettings("gmh.office", {
   ],
 });
 export type Office = typeof office.defaults;
+/** สิทธิ์ของบทบาท เติมพื้นที่ที่เพิ่มทีหลังให้เบราว์เซอร์ที่เคยบันทึกตารางสิทธิ์ไว้ก่อน */
+export const accessOf = (o: Partial<Office>, role: Role): Record<Area, Level> => ({ ...office.defaults.access[role], ...o.access?.[role] });
 
 /** บทบาทที่เลือกเข้ามาในเดโม่ ไม่ใช่ระบบยืนยันตัวตนจริง */
 export const session = createStore<Role | null>("gmh.role", null, undefined, true);
@@ -85,9 +88,9 @@ export const samplelog: LogItem[] = [
   { at: "18 ธ.ค. 2026 10:08", who: "เจ้าของเว็บ", what: "ตั้งค่าวิธีเข้าสู่ระบบ", area: "system" },
 ];
 export const logStore = createStore<LogItem[]>("gmh.log", [], undefined, true);
-export function addLog(what: string, area: Area) {
+export function addLog(what: string, area: Area, who = roles[session.get() ?? "viewer"].name) {
   const at = new Intl.DateTimeFormat("th-TH-u-ca-gregory", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date());
-  logStore.set((l) => [{ at, who: roles[session.get() ?? "viewer"].name, what, area }, ...l].slice(0, 100));
+  logStore.set((l) => [{ at, who, what, area }, ...l].slice(0, 100));
 }
 
 /** คลิกตัวอย่างต่อวัน 30 วันล่าสุด วันสุดท้ายคือเมื่อวาน */

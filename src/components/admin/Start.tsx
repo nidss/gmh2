@@ -4,7 +4,8 @@ import { ChartNoAxesCombined, ChevronRight, FileText, ShieldCheck, UserRound, ty
 import Link from "next/link";
 import { useState } from "react";
 import { addDays, formatDate, formatRange } from "@/lib/dates";
-import { clicks, clickShare, logStore, office, roleIds, roles, samplelog, session, type Role } from "@/lib/office";
+import { direct, money, useBookings } from "@/lib/direct";
+import { accessOf, clicks, clickShare, logStore, office, roleIds, roles, samplelog, session, type Role } from "@/lib/office";
 import { site } from "@/lib/settings";
 import { Logo } from "../Brand";
 import { card } from "../ui";
@@ -95,12 +96,17 @@ export function ClickChart({ data }: { data: typeof clicks }) {
 export function Overview() {
   const s = site.merge(site.store.use());
   const o = office.merge(office.store.use());
-  const access = o.access[session.use() ?? "viewer"];
+  const access = accessOf(o, session.use() ?? "viewer");
   const log = [...logStore.use(), ...samplelog].slice(0, 5);
   const total = sum(clicks);
   const shown = s.hotels.filter((h) => h.on);
   const count = (n: number, text: string, href: string, area: keyof typeof access) => (n && access[area] ? [{ n, text, href }] : []);
+  const { deals } = direct.merge(direct.store.use());
+  const bookings = useBookings();
   const todo = [
+    ...count(deals.filter((d) => d.status === "review").length, "โรงแรมรอตรวจก่อนเปิดขาย", "/th/admin/direct", "direct"),
+    ...count(bookings.filter((b) => b.status === "pending").length, "คำขอจองรอโรงแรมรับ", "/th/admin/bookings", "direct"),
+    ...count(new Set(bookings.filter((b) => money(b).due).map((b) => b.hotel)).size, "โรงแรมรอรับเงินโอน", "/th/admin/payouts", "direct"),
     ...count(s.providers.filter((p) => p.on && !p.affiliate).length, "เว็บจองยังไม่มีรหัส affiliate", "/th/admin/providers", "partners"),
     ...count(shown.filter((h) => h.gallery.length < 3).length, "ที่พักมีรูปไม่ถึง 3 รูป", "/th/admin/hotels", "hotels"),
     ...count(s.footer.contacts.filter((c) => c.on && !c.href).length, "ช่องทางติดต่อยังไม่มีลิงก์", "/th/admin/footer", "content"),

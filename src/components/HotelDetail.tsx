@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowUpRight, Building2, Check, ChevronDown, ChevronRight, Clock, MapPin, Share2, Sparkles, Utensils } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, Check, ChevronDown, ChevronRight, Clock, MapPin, Share2, Sparkles, Utensils } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { amenityNames, baht, bestPerProvider, hotelHref, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
+import { amenityNames, baht, bestPerProvider, hotelHref, hotels, minPrice, sourceName, type Amenity, type Hotel, type Offer } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
+import { liveDeal } from "@/lib/direct";
 import { getCity, placeCrumbs } from "@/lib/places";
 import { addRecent, draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
@@ -33,6 +34,8 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
   const { nights, rooms, units } = stay(search);
   const stayText = `${nights} คืน ${rooms} ห้อง`;
   const best = bestPerProvider(hotel.offers);
+  const deal = liveDeal(hotel.id);
+  const [timeIn, timeOut] = [deal?.checkIn ?? "14:00", deal?.checkOut ?? "12:00"];
   const reviews = hotelReviews[hotel.id];
   const full = hotel.gallery.length > 1;
   const city = getCity(hotel.city)!;
@@ -40,7 +43,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
   // เมืองที่มีที่พักเดียวไม่มีที่ใกล้เคียงให้โชว์ จึงแนะนำที่อื่นโดยเริ่มจากประเทศเดียวกัน
   const alone = inCity.length === 1;
   const same = (h: Hotel) => Number(getCity(h.city)!.country === city.country);
-  const nearby = (alone ? hotels.filter((h) => same(h) || h.featured).sort((a, b) => same(b) - same(a)) : inCity).filter((h) => h.id !== hotel.id).slice(0, 4);
+  const nearby = (alone ? hotels.filter((h) => same(h) || h.featured).sort((a, b) => same(b) - same(a)) : inCity).filter((h) => h.id !== hotel.id && h.offers.length).slice(0, 4);
   const nearbyTitle = alone ? "ที่พักอื่นที่น่าสนใจ" : "ที่พักใกล้เคียง";
   const moreHref = alone ? "/th/hotels?all=1" : `/th/hotels?city=${city.id}`;
 
@@ -100,15 +103,15 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
               <MapPin size={17} className="text-muted" />{hotel.address}
               <a href="#location" className={link}>ดูบนแผนที่</a>
             </p>
-            <p className="flex items-center gap-[7px] text-[15px]/[24px]"><Clock size={17} className="text-muted" />เช็กอิน 14:00 · เช็กเอาต์ 12:00</p>
+            <p className="flex items-center gap-[7px] text-[15px]/[24px]"><Clock size={17} className="text-muted" />เช็กอิน {timeIn} · เช็กเอาต์ {timeOut}</p>
           </div>
           <div className={`${card} flex w-full items-center justify-between gap-7 rounded-2xl py-4 pr-4 pl-5 sm:w-auto`}>
-            <div>
-              <p className="text-[13px]/[20px] text-muted">ถูกสุดจาก {providers[best[0].provider].name}</p>
+            {best[0] ? <div>
+              <p className="text-[13px]/[20px] text-muted">ถูกสุดจาก {sourceName(best[0].provider)}</p>
               <p className="text-[28px]/[38px] font-bold tracking-[-0.5px]">{baht(best[0].price * units)}</p>
               <p className="text-[13px]/[20px] text-muted">รวม {stayText}</p>
-            </div>
-            <a href="#prices" className={`${btn} h-12 rounded-[11px] px-[18px] text-[15px]`}>ดูราคา {best.length} เว็บ</a>
+            </div> : <p className="text-[15px]/[24px] font-semibold">ไม่มีห้องว่าง<span className="block text-[13px]/[20px] font-normal text-muted">ลองเลือกวันอื่น</span></p>}
+            <a href="#prices" className={`${btn} h-12 rounded-[11px] px-[18px] text-[15px]`}>{best[0] ? `ดูราคา ${best.length} เว็บ` : "เปลี่ยนวัน"}</a>
           </div>
         </div>
 
@@ -122,7 +125,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
           <div className="flex flex-col gap-3.5 rounded-t-[19px] bg-primary px-4 pt-[22px] pb-6 text-white md:px-6">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <h2 className="text-[20px]/[30px] font-bold">วันเข้าพักและผู้เข้าพัก</h2>
-              <p className="text-[14px]/[22px]">จองและจ่ายเงินที่เว็บจองโดยตรง</p>
+              <p className="text-[14px]/[22px]">{deal ? "จองกับ Go More Hub ได้เลย หรือไปจองที่เว็บอื่น" : "จองและจ่ายเงินที่เว็บจองโดยตรง"}</p>
             </div>
             {/* กรอบโปร่งจองที่ไว้ให้แถบค้นหาบินลงมา */}
             <div className="relative rounded-[14px] bg-white/15">
@@ -140,7 +143,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
           <section id="overview" className="flex scroll-mt-6 flex-col gap-3 text-[16px]/[27px]">
             <h2 className={h2}>ภาพรวม</h2>
             <p className="text-pretty">{hotel.overview}</p>
-            <p>ราคาเริ่มต้น {baht(best[0].price * units)} สำหรับ {stayText} เทียบจาก {best.length} เว็บจอง ช่วง {formatRange(search.checkIn, search.checkOut)}</p>
+            {best[0] && <p>ราคาเริ่มต้น {baht(best[0].price * units)} สำหรับ {stayText} เทียบจาก {best.length} เว็บจอง ช่วง {formatRange(search.checkIn, search.checkOut)}</p>}
           </section>
 
           <section id="amenities" className="flex scroll-mt-6 flex-col gap-4">
@@ -160,7 +163,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
                   </div>
                 );
               })}
-              {[["เช็กอิน", "ตั้งแต่ 14:00"], ["เช็กเอาต์", "ก่อน 12:00"]].map(([label, time]) => (
+              {[["เช็กอิน", `ตั้งแต่ ${timeIn}`], ["เช็กเอาต์", `ก่อน ${timeOut}`]].map(([label, time]) => (
                 <div key={label} className={`${card} flex items-center gap-3 rounded-2xl px-5 py-4`}>
                   <IconBox Icon={Clock} />
                   <h3 className="text-[17px]/[26px] font-semibold">{label}</h3>
@@ -257,7 +260,7 @@ function Offers({ hotel, units, stayText }: { hotel: Hotel; units: number; stayT
           <Checkbox label="ยกเลิกฟรี" checked={cancel} onChange={(e) => setCancel(e.target.checked)} />
         </div>
       </div>
-      {!list.length && <p className="border-t border-line py-8 text-center text-muted">ไม่มีข้อเสนอที่ตรงกับเงื่อนไขนี้</p>}
+      {!list.length && <p className="border-t border-line py-8 text-center text-muted">{hotel.offers.length ? "ไม่มีข้อเสนอที่ตรงกับเงื่อนไขนี้" : "ไม่มีห้องว่างในวันที่เลือก ลองเปลี่ยนวันเข้าพักด้านบน"}</p>}
       {heads.map((head, i) => {
         const rest = list.filter((o) => o.provider === head.provider && o.id !== head.id);
         const shown = open.includes(head.provider);
@@ -293,19 +296,20 @@ function OfferRow({ hotel, offer, units, best = false }: { hotel: Hotel; offer: 
       </div>
       <p className={`text-right text-[20px]/[31px] font-bold tracking-[-0.5px] ${best ? "text-link" : ""}`}>{baht(offer.price * units)}</p>
       <OfferLink hotel={hotel} offer={offer} className={`max-md:order-4 ${best ? btn : "inline-flex items-center justify-center border border-line bg-white font-semibold whitespace-nowrap hover:bg-soft"} h-11 w-[106.6px] gap-2 rounded-[11px] text-[14px]`}>
-        ดูข้อเสนอ<ArrowUpRight size={16} />
+        {offer.provider === "direct" ? <>จองเลย<ArrowRight size={16} /></> : <>ดูข้อเสนอ<ArrowUpRight size={16} /></>}
       </OfferLink>
     </div>
   );
 }
 
-/** เปิดหน้ากำลังพาไปเว็บจองในแท็บใหม่ ผู้ใช้จะได้ไม่เสียหน้าที่เทียบราคาอยู่ */
+/** เปิดหน้ากำลังพาไปเว็บจองในแท็บใหม่ ผู้ใช้จะได้ไม่เสียหน้าที่เทียบราคาอยู่ ส่วนโรงแรมที่ดีลตรงจองต่อในแท็บเดิม */
 export function OfferLink({ hotel, offer, className, children }: { hotel: Hotel; offer: Offer; className: string; children: React.ReactNode }) {
+  if (offer.provider === "direct") return <Link href={`/th/book?hotel=${hotel.id}&room=${offer.id.replace("direct-", "")}`} aria-label={`จอง ${offer.room} กับ Go More Hub`} className={className}>{children}</Link>;
   return (
     <Link
       href={`/th/redirect?hotel=${hotel.id}&offer=${offer.id}`}
       target="_blank"
-      aria-label={`ดูข้อเสนอ ${offer.room} ที่ ${providers[offer.provider].name} (เปิดแท็บใหม่)`}
+      aria-label={`ดูข้อเสนอ ${offer.room} ที่ ${sourceName(offer.provider)} (เปิดแท็บใหม่)`}
       className={className}
     >
       {children}

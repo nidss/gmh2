@@ -4,7 +4,7 @@ import booking from "@/assets/brand/booking.svg";
 import expedia from "@/assets/brand/expedia.svg";
 import logo from "@/assets/brand/logo.svg";
 import trip from "@/assets/brand/trip.svg";
-import { providers, type ProviderId } from "@/lib/data";
+import { providers, type OfferSource, type ProviderId } from "@/lib/data";
 
 export function Logo({ width = 181, className = "" }: { width?: number; className?: string }) {
   return (
@@ -21,7 +21,8 @@ const marks: Record<ProviderId, { src: { src: string }; ratio: number; scale: nu
 };
 
 /** size คือความสูงของโลโก้ Agoda ในจุดนั้น เว็บอื่นย่อตามสัดส่วนเดียวกัน */
-export function ProviderLogo({ id, size }: { id: ProviderId; size: number }) {
+export function ProviderLogo({ id, size }: { id: OfferSource; size: number }) {
+  if (id === "direct") return <Logo width={Math.round(size * 3.1)} className="shrink-0" />;
   const m = marks[id];
   const h = size * m.scale;
   return (

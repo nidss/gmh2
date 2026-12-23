@@ -14,6 +14,7 @@ export function FooterBar() {
         <div className="flex gap-[18px]">
           <span>© 2026 {content.general.name}</span>
           <Link href="/th/admin" className="hover:text-link">Admin</Link>
+          <Link href="/th/partner" className="hover:text-link">สำหรับโรงแรม</Link>
         </div>
         {content.footer.note && <span>{content.footer.note}</span>}
       </div>

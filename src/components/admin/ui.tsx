@@ -5,13 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { createContext, use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import type { ProviderId } from "@/lib/data";
-import { addLog, roles, session, type Area, type Level } from "@/lib/office";
+import { addLog, type Area, type Level } from "@/lib/office";
 import { library, photoOf, same, type PhotoItem, type Settings } from "@/lib/settings";
 import { ProviderLogo } from "../Brand";
 import { btn, card, link, toast } from "../ui";
 
 /** พื้นที่ของหน้านี้และระดับสิทธิ์ของบทบาทที่เข้ามา ช่องกรอกและปุ่มแก้ไขอ่านจากตรงนี้ */
-export const Access = createContext<{ level: Level; area: Area; openMenu: () => void }>({ level: 2, area: "system", openMenu: () => {} });
+export const Access = createContext<{ level: Level; area: Area; who: string; openMenu: () => void }>({ level: 2, area: "system", who: "", openMenu: () => {} });
 export const useEditable = () => use(Access).level === 2;
 
 /** ตัวอักษรในวงกลมแทนรูป ข้ามสระหน้า เช่น เจ้าของ ได้ จ */
@@ -31,19 +31,18 @@ export function EditButton({ kind = "plain", className = "", ...rest }: { kind?:
 }
 
 export function Page({ title, back, about, actions, preview = "/th", children }: { title: string; back?: { href: string; label: string }; about?: ReactNode; actions?: ReactNode; preview?: string; children: ReactNode }) {
-  const { level, openMenu } = use(Access);
-  const role = session.use();
+  const { level, who, openMenu } = use(Access);
   return (
     <>
       <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-line bg-white px-4 lg:px-8">
         <button type="button" aria-label="เปิดเมนู" onClick={openMenu} className="-ml-2 grid size-11 place-items-center rounded-full hover:bg-soft lg:hidden"><Menu size={21} /></button>
         {back && <Link href={back.href} aria-label={`กลับไปหน้า${back.label}`} className="-ml-2 grid size-10 shrink-0 place-items-center rounded-full hover:bg-soft"><ArrowLeft size={20} /></Link>}
         <h1 className="min-w-0 flex-1 truncate text-[20px]/[30px] font-bold">{title}</h1>
-        <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${preview}`} target="_blank" className={`${button.plain} max-sm:w-10 max-sm:px-0`}><ExternalLink size={16} /><span className="max-sm:sr-only">ดูหน้าเว็บ</span></a>
-        {role && (
+        {preview && <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${preview}`} target="_blank" className={`${button.plain} max-sm:w-10 max-sm:px-0`}><ExternalLink size={16} /><span className="max-sm:sr-only">ดูหน้าเว็บ</span></a>}
+        {who && (
           <span className="flex items-center gap-2.5 border-line sm:border-l sm:pl-4">
-            <span className="grid size-9 place-items-center rounded-full bg-tint text-[14px] font-bold text-link">{initial(roles[role].name)}</span>
-            <span className="text-[14px]/[20px] font-semibold max-md:hidden">{roles[role].name}</span>
+            <span className="grid size-9 place-items-center rounded-full bg-tint text-[14px] font-bold text-link">{initial(who)}</span>
+            <span className="text-[14px]/[20px] font-semibold max-w-[220px] truncate max-md:hidden">{who}</span>
           </span>
         )}
       </header>
@@ -246,11 +245,11 @@ export function ConfirmHost() {
 /** มีค่าที่ยังไม่บันทึกอยู่ไหม โครงหน้าใช้ถามก่อนออกจากหน้า */
 export const unsaved = { now: false };
 
-export type Draft<V> = { value: V; dirty: boolean; set: (patch: Partial<V>) => void; save: () => void; cancel: () => void; reset: () => void; changed: boolean };
+export type Draft<V> = { value: V; dirty: boolean; set: (patch: Partial<V>) => void; save: () => void; /** บันทึกค่าที่ส่งมาแทนค่าที่กำลังแก้ */ saveWith: (value: V) => void; cancel: () => void; reset: () => void; changed: boolean };
 
 /** ค่าที่กำลังแก้ ยังไม่มีผลจนกว่าจะกดบันทึก what คือข้อความในประวัติการแก้ไข */
 export function useDraft<T extends object, K extends keyof T>(from: Settings<T>, keys: K[], what: string): Draft<Pick<T, K>> {
-  const { area } = use(Access);
+  const { area, who } = use(Access);
   const over = from.store.use();
   const all = from.merge(over);
   const pick = (o: T) => Object.fromEntries(keys.map((k) => [k, o[k]])) as Pick<T, K>;
@@ -267,23 +266,26 @@ export function useDraft<T extends object, K extends keyof T>(from: Settings<T>,
       window.removeEventListener("beforeunload", stop);
     };
   }, [dirty]);
+  const write = (value: Pick<T, K>) => {
+    from.save(value as unknown as Partial<T>);
+    setEdit(null);
+    unsaved.now = false;
+    addLog(what, area, who);
+    toast("บันทึกแล้ว");
+  };
   return {
     value: edit ?? saved,
     dirty,
     changed: keys.some((k) => k in over),
     set: (patch) => setEdit((e) => ({ ...(e ?? saved), ...patch })),
-    save: () => {
-      if (edit) from.save(edit as unknown as Partial<T>);
-      setEdit(null);
-      addLog(what, area);
-      toast("บันทึกแล้ว");
-    },
+    save: () => write(edit ?? saved),
+    saveWith: write,
     cancel: () => setEdit(null),
     reset: async () => {
       if (!(await confirm({ title: "คืนค่าเริ่มต้น?", text: "ค่าที่แก้ไว้ในหน้านี้จะหายไปทั้งหมด และหน้าเว็บจะกลับไปใช้ค่าเริ่มต้น", action: "คืนค่าเริ่มต้น", danger: true }))) return;
       from.reset(keys);
       setEdit(null);
-      addLog(`คืนค่าเริ่มต้น: ${what}`, area);
+      addLog(`คืนค่าเริ่มต้น: ${what}`, area, who);
       toast("คืนค่าเริ่มต้นแล้ว");
     },
   };

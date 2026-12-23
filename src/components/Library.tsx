@@ -29,6 +29,7 @@ export function Library({ tab }: { tab: Tab }) {
   const saved = savedStore.use();
   const recent = recentStore.use();
   const searches = historyStore.use();
+  searchStore.use(); // ราคาของโรงแรมที่ดีลตรงเปลี่ยนตามวันที่เลือก
   const { title, empty, art } = copy[tab];
   const list = (tab === "saved" ? saved : recent).map(getHotel).filter((h): h is Hotel => Boolean(h));
   const count = tab === "searches" ? searches.length : list.length;
@@ -82,7 +83,7 @@ export function Library({ tab }: { tab: Tab }) {
                 <span className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
                   <span className="text-[17px]/[26px] font-bold group-hover:text-link">{h.name}</span>
                   <Stars n={h.stars} size={14} gap={2} />
-                  <span className="text-[14px]/[22px] text-muted">ต่ำสุด <b className="text-ink">{baht(minPrice(h))}</b> จาก {bestPerProvider(h.offers).length} เว็บ</span>
+                  <span className="text-[14px]/[22px] text-muted">{h.offers.length ? <>ต่ำสุด <b className="text-ink">{baht(minPrice(h))}</b> จาก {bestPerProvider(h.offers).length} เว็บ</> : "ไม่มีห้องว่างในวันที่เลือก"}</span>
                 </span>
               </Link>
               <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
