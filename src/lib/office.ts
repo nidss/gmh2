@@ -42,14 +42,14 @@ export const office = createSettings("gmh.office", {
   } as Record<Role, Record<Area, Level>>,
   admins: [
     { id: "a1", name: "เจ้าของเว็บ", email: "owner@example.com", role: "owner", status: "active", seen: "กำลังใช้งาน" },
-    { id: "a2", name: "ผู้ดูแล ตัวอย่าง", email: "admin@example.com", role: "admin", status: "active", seen: "2 ชั่วโมงก่อน" },
+    { id: "a2", name: "ผู้ดูแล 1", email: "admin@example.com", role: "admin", status: "active", seen: "2 ชั่วโมงก่อน" },
     { id: "a3", name: "ทีมเนื้อหา 1", email: "content1@example.com", role: "editor", status: "active", seen: "เมื่อวาน" },
     { id: "a4", name: "ทีมเนื้อหา 2", email: "content2@example.com", role: "editor", status: "invited", seen: "ยังไม่เคยเข้า" },
     { id: "a5", name: "ฝ่ายบัญชี", email: "finance@example.com", role: "viewer", status: "active", seen: "3 วันก่อน" },
   ] as Admin[],
   members: ([
-    ["สมาชิกตัวอย่าง 1", "Google", "21 ธ.ค. 2026", 6], ["สมาชิกตัวอย่าง 2", "LINE", "20 ธ.ค. 2026", 2], ["สมาชิกตัวอย่าง 3", "อีเมล", "18 ธ.ค. 2026", 0], ["สมาชิกตัวอย่าง 4", "Facebook", "15 ธ.ค. 2026", 11],
-    ["สมาชิกตัวอย่าง 5", "Google", "12 ธ.ค. 2026", 4], ["สมาชิกตัวอย่าง 6", "Apple", "9 ธ.ค. 2026", 1], ["สมาชิกตัวอย่าง 7", "LINE", "4 ธ.ค. 2026", 8], ["สมาชิกตัวอย่าง 8", "อีเมล", "28 พ.ย. 2026", 3],
+    ["สมาชิก 1", "Google", "21 ธ.ค. 2026", 6], ["สมาชิก 2", "LINE", "20 ธ.ค. 2026", 2], ["สมาชิก 3", "อีเมล", "18 ธ.ค. 2026", 0], ["สมาชิก 4", "Facebook", "15 ธ.ค. 2026", 11],
+    ["สมาชิก 5", "Google", "12 ธ.ค. 2026", 4], ["สมาชิก 6", "Apple", "9 ธ.ค. 2026", 1], ["สมาชิก 7", "LINE", "4 ธ.ค. 2026", 8], ["สมาชิก 8", "อีเมล", "28 พ.ย. 2026", 3],
   ] as const).map(([name, via, joined, saved], i): Member => ({ id: `m${i + 1}`, name, email: `member${i + 1}@example.com`, via, joined, saved, on: i !== 5 })),
   fetch: { every: "6", from: "00:00", nights: "1", retry: true, alert: true },
   seo: [
@@ -77,11 +77,11 @@ export const session = createStore<Role | null>("gmh.role", null, undefined, tru
 
 export type LogItem = { at: string; who: string; what: string; area: Area };
 export const samplelog: LogItem[] = [
-  { at: "21 ธ.ค. 2026 16:20", who: "ผู้ดูแล ตัวอย่าง", what: "แก้ราคาข้อเสนอของ เดอะ พาล์ม พัทยา", area: "hotels" },
+  { at: "21 ธ.ค. 2026 16:20", who: "ผู้ดูแล 1", what: "แก้ราคาข้อเสนอของ เดอะ พาล์ม พัทยา", area: "hotels" },
   { at: "21 ธ.ค. 2026 11:05", who: "ทีมเนื้อหา 1", what: "แก้คำถามที่พบบ่อย", area: "content" },
   { at: "20 ธ.ค. 2026 17:42", who: "เจ้าของเว็บ", what: "เชิญ ทีมเนื้อหา 2 เป็นคนแก้เนื้อหา", area: "users" },
   { at: "20 ธ.ค. 2026 09:13", who: "ทีมเนื้อหา 1", what: "เพิ่มรูปของ โรงแรมม่านฟ้าริมอ่าว", area: "hotels" },
-  { at: "19 ธ.ค. 2026 14:30", who: "ผู้ดูแล ตัวอย่าง", what: "สลับลำดับเว็บจอง", area: "partners" },
+  { at: "19 ธ.ค. 2026 14:30", who: "ผู้ดูแล 1", what: "สลับลำดับเว็บจอง", area: "partners" },
   { at: "18 ธ.ค. 2026 10:08", who: "เจ้าของเว็บ", what: "ตั้งค่าวิธีเข้าสู่ระบบ", area: "system" },
 ];
 export const logStore = createStore<LogItem[]>("gmh.log", [], undefined, true);

@@ -55,7 +55,7 @@ export const defaultContent: Content = {
   ],
   footer: {
     intro: "เทียบราคาที่พักจากหลายเว็บในที่เดียว\nจองและจ่ายเงินกับเว็บที่คุณเลือก",
-    note: "ราคาที่แสดงใช้สำหรับทดสอบเท่านั้น",
+    note: "",
     cities: 6,
     help: [
       { label: "เทียบราคาอย่างไร", href: "/th#how", on: true },

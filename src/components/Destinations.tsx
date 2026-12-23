@@ -61,7 +61,7 @@ export function CountryPage({ country }: { country: Country }) {
       <Crumbs gap={10} className="pt-[21px] pb-3" items={[{ label: "จุดหมาย", href: "/th/hotels" }, { label: country.name }]} />
       <h1 className="text-[28px]/[37px] font-bold">{country.name}</h1>
       <p className="pb-5 text-[15px]/[25px] text-muted">{num(country.count)} ที่พัก</p>
-      {list.length ? <CityTiles cities={list} /> : <p className={`${card} rounded-2xl p-6 text-[15px]/[24px] text-muted`}>ข้อมูลตัวอย่างในเวอร์ชันนี้ยังไม่มีเมืองใน{country.name}</p>}
+      {list.length ? <CityTiles cities={list} /> : <p className={`${card} rounded-2xl p-6 text-[15px]/[24px] text-muted`}>ยังไม่มีเมืองใน{country.name}</p>}
       <Link href="/th/hotels" className={`mt-6 inline-flex items-center gap-1 text-[14px]/[22px] ${link}`}>ดูจุดหมายทั้งหมด<ChevronRight size={16} /></Link>
     </>
   );

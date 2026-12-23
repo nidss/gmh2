@@ -100,7 +100,7 @@ export function Results({ pageTitle }: { pageTitle: string }) {
       {city && !scope.length ? (
         <div className="py-10">
           <h1 className="text-[28px]/[37px] font-bold">{title}</h1>
-          <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ข้อมูลตัวอย่างในเวอร์ชันนี้ยังไม่มีรายการที่พักของเมืองนี้</p>
+          <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ยังไม่มีรายการที่พักของเมืองนี้</p>
           <Link href="/th/hotels?all=1" className={`${btn} mt-5 h-11 rounded-[11px] px-[18px] text-[14px]`}>ดูที่พักทั้งหมด</Link>
         </div>
       ) : (
@@ -168,7 +168,7 @@ export function Results({ pageTitle }: { pageTitle: string }) {
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col gap-4">
-              {all && !near.length && rows.length > 0 && <p className="text-[15px]/[24px] text-muted">ยังไม่มีที่พักตัวอย่างใน{countryName(visitor)}{rows.length < scope.length && "ที่ตรงกับตัวกรอง"} แสดงที่พักในประเทศอื่นแทน</p>}
+              {all && !near.length && rows.length > 0 && <p className="text-[15px]/[24px] text-muted">ยังไม่มีที่พักใน{countryName(visitor)}{rows.length < scope.length && "ที่ตรงกับตัวกรอง"} แสดงที่พักในประเทศอื่นแทน</p>}
               {groups.map((g) => g.rows.length > 0 && (
                 <Fragment key={g.title}>
                   {g.title && <h2 className="text-[20px]/[30px] font-bold not-first:pt-4">{g.title}</h2>}

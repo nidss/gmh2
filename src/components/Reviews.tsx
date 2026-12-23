@@ -85,7 +85,7 @@ export function Reviews({ data: sum }: { data: HotelReviews }) {
               <p lang={r.lang} className="text-[16px]/[26px]">{r.text}</p>
             </article>
           ))}
-          {page > 1 && <p className="border-t border-line py-10 text-center text-[15px]/[24px] text-muted">ข้อมูลตัวอย่างมีรีวิวเฉพาะหน้าแรก</p>}
+          {page > 1 && <p className="border-t border-line py-10 text-center text-[15px]/[24px] text-muted">ไม่มีรีวิวในหน้านี้</p>}
           {!more ? (
             <button type="button" onClick={() => setMore(true)} className="mt-3 h-[46px] rounded-[11px] border border-ink px-5 text-[15px] font-semibold hover:bg-soft">ดูรีวิวเพิ่มเติม</button>
           ) : (

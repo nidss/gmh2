@@ -15,7 +15,7 @@ export function FooterBar() {
           <span>© 2026 {content.general.name}</span>
           <Link href="/th/admin" className="hover:text-link">Admin</Link>
         </div>
-        <span>{content.footer.note}</span>
+        {content.footer.note && <span>{content.footer.note}</span>}
       </div>
     </footer>
   );

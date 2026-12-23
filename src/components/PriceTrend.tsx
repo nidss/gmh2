@@ -40,7 +40,7 @@ export function PriceTrend({ hotel }: { hotel: Hotel }) {
             <button key={r.days} type="button" aria-pressed={r === range} onClick={() => setRange(r)} className={`h-11 border-l border-line px-3.5 text-[14px] font-semibold whitespace-nowrap -outline-offset-2 first:border-l-0 sm:px-5 ${r === range ? "bg-primary text-white" : "hover:bg-soft"}`}>{r.label}</button>
           ))}
         </div>
-        <p className="text-center text-[13px]/[20px] text-muted">ราคาต่ำสุดจากทุกเว็บ ต่อ 1 คืน 1 ห้อง รวมภาษี · ราคาย้อนหลังเป็นข้อมูลตัวอย่าง</p>
+        <p className="text-center text-[13px]/[20px] text-muted">ราคาต่ำสุดจากทุกเว็บ ต่อ 1 คืน 1 ห้อง รวมภาษี</p>
       </div>
     </section>
   );

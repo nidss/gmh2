@@ -10,7 +10,7 @@ import { baht, safeLink } from "@/lib/data";
 import { office } from "@/lib/office";
 import { library, photoOf, site, type HotelData, type LegalData, type PhotoItem } from "@/lib/settings";
 import { contactLogos } from "../Footer";
-import { Badge, Card, confirm, EditButton, Empty, Field, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, Sample, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
+import { Badge, Card, confirm, EditButton, Empty, Field, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
 
 const row = "flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-0";
 
@@ -232,7 +232,7 @@ export function SeoPage() {
   const set = (patch: Partial<typeof s>) => d.set({ seo: d.value.seo.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
   const [host, name] = ["nidss.github.io", "Go More Hub"];
   return (
-    <Page title="SEO" about={<Sample>เก็บค่าได้ แต่ยังไม่มีผลกับหน้าเว็บจนกว่าจะมี server</Sample>} actions={<ResetButton draft={d} />}>
+    <Page title="SEO" actions={<ResetButton draft={d} />}>
       <Tabs label="หน้า" items={d.value.seo.map((x) => [x.id, x.name])} value={id} onChange={setId} />
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title={s.name} about={s.path}>
@@ -278,7 +278,7 @@ export function Languages() {
           );
         })}
       </div>
-      <Card title={<>คำแปล<Sample>เก็บค่าได้ แต่หน้าเว็บยังมีภาษาไทยภาษาเดียว</Sample></>} flush className="overflow-hidden">
+      <Card title="คำแปล" flush className="overflow-hidden">
         <Table min={760} head={["ไทย", "English", <span key="zh" lang="zh-Hans">简体中文</span>]}>
           {list.map((w) => (
             <tr key={w.id}>
@@ -306,7 +306,7 @@ export function Media() {
   const groups = ["ที่พัก", "เมือง", "หน้าเว็บ"];
   const { rows, pager } = usePages(library.filter((p) => !group || p.group === group), 20);
   return (
-    <Page title="คลังรูป" about={`${library.length} รูป`} actions={<EditButton disabled title="ต้องมี server ถึงจะอัปโหลดได้"><Plus size={17} />อัปโหลดรูป (ต้องมี server)</EditButton>}>
+    <Page title="คลังรูป" about={`${library.length} รูป`} actions={<EditButton disabled title="ยังไม่เปิดให้อัปโหลด"><Plus size={17} />อัปโหลดรูป</EditButton>}>
       <Tabs label="หมวดรูป" items={[["", "ทั้งหมด"], ...groups.map((g): [string, string] => [g, g])]} value={group} onChange={setGroup} />
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
         {rows.map((p) => (

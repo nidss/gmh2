@@ -10,7 +10,7 @@ import { site, type ProviderData } from "@/lib/settings";
 import { defaultSearch } from "@/lib/store";
 import { card, toast } from "../ui";
 import { ClickChart } from "./Start";
-import { Badge, Card, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, Sample, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable } from "./ui";
+import { Badge, Card, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable } from "./ui";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -73,8 +73,8 @@ export function ProviderEdit() {
         </div>
         <div className="flex flex-col gap-5">
           <Card title="สถานะ"><LogoBox id={p.id} /><Toggle on={p.on} disabled={only} onChange={(on) => set({ on })} label={`เปิดใช้ ${p.name}`} text={<>แสดงราคาจากเว็บนี้<span className="block text-[13px]/[20px] text-muted">{only ? "ต้องเปิดไว้อย่างน้อย 1 เว็บ" : "ปิดแล้วราคาจะหายจากทุกหน้า"}</span></>} /></Card>
-          <Card title={<>API key<Sample>ต้องมี server</Sample></>}>
-            <Field label="กุญแจสำหรับดึงราคา" hint="เวอร์ชันทดลองเก็บค่าในเบราว์เซอร์ จึงปิดช่องนี้ไว้ อย่าใส่กุญแจจริง"><Input disabled placeholder="ยังใส่ไม่ได้" /></Field>
+          <Card title="API key">
+            <Field label="กุญแจสำหรับดึงราคา" hint="ยังไม่เปิดให้ใส่กุญแจ"><Input disabled placeholder="ยังใส่ไม่ได้" /></Field>
           </Card>
         </div>
       </div>
@@ -101,7 +101,7 @@ export function FetchPage() {
   const f = d.value.fetch;
   const set = (patch: Partial<typeof f>) => d.set({ fetch: { ...f, ...patch } });
   return (
-    <Page title="การดึงราคา" about={<Sample>ข้อมูลตัวอย่าง ต้องมี server ถึงจะดึงราคาจริง</Sample>} actions={<EditButton onClick={() => toast("ต้องมี server ก่อน ถึงจะดึงราคาจริงได้")}><RefreshCw size={16} />ดึงราคาตอนนี้</EditButton>}>
+    <Page title="การดึงราคา" actions={<EditButton onClick={() => toast("ยังดึงราคาไม่ได้ ต้องเชื่อมต่อเว็บจองก่อน")}><RefreshCw size={16} />ดึงราคาตอนนี้</EditButton>}>
       <Card title="สถานะล่าสุด" flush className="overflow-hidden">
         <Table min={720} head={["เว็บจอง", "ดึงล่าสุด", "ใช้เวลา", "ที่พักที่ได้ราคา", "สถานะ"]}>
           {jobs.map((j) => {
@@ -150,7 +150,7 @@ export function ClickReport() {
     URL.revokeObjectURL(a.href);
   };
   return (
-    <Page title="รายงานคลิก" about={<Sample />} actions={<button type="button" onClick={download} className="inline-flex h-10 items-center rounded-[10px] border border-line bg-white px-4 text-[14px] font-semibold hover:bg-soft">ดาวน์โหลด CSV</button>}>
+    <Page title="รายงานคลิก" actions={<button type="button" onClick={download} className="inline-flex h-10 items-center rounded-[10px] border border-line bg-white px-4 text-[14px] font-semibold hover:bg-soft">ดาวน์โหลด CSV</button>}>
       <Tabs label="ช่วงเวลา" items={ranges} value={days} onChange={setDays} />
       <dl className="grid gap-4 sm:grid-cols-3">
         {[["คลิกทั้งหมด", num(total)], ["เฉลี่ยต่อวัน", num(Math.round(total / data.length))], ["วันที่คลิกมากสุด", `${formatDate(best.day).replace(/ \d{4}$/, "")} · ${num(best.n)}`]].map(([k, v]) => (

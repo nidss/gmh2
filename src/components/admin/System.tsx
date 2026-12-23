@@ -13,7 +13,7 @@ import { addLog, areas, logStore, office, roleIds, roles, samplelog, type Admin,
 import { site } from "@/lib/settings";
 import { Logo } from "../Brand";
 import { toast } from "../ui";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, initial, Input, Page, RemoveButton, ResetButton, Sample, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
+import { Badge, button, Card, confirm, EditButton, Empty, Field, initial, Input, Page, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
 
 const Face = ({ name }: { name: string }) => <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tint text-[15px] font-bold text-link">{initial(name)}</span>;
 const Person = ({ name, email }: { name: string; email: string }) => <span className="flex items-center gap-3"><Face name={name} /><span><span className="block text-[15px] font-medium">{name}</span><span className="text-[13px] text-muted">{email}</span></span></span>;
@@ -25,7 +25,7 @@ export function Members() {
   const [via, setVia] = useState("");
   const { rows, pager } = usePages(members.filter((m) => `${m.name} ${m.email}`.includes(text.trim().toLowerCase()) && (!via || m.via === via)), 10);
   return (
-    <Page title="สมาชิก" about={<Sample>รายชื่อตัวอย่าง ต้องมี server ถึงจะมีสมาชิกจริง</Sample>} actions={<ResetButton draft={d} />}>
+    <Page title="สมาชิก" actions={<ResetButton draft={d} />}>
       <Card flush>
         <div className="flex flex-wrap gap-2.5 p-4">
           <SearchInput label="ค้นหาชื่อหรืออีเมล" value={text} onChange={setText} />
@@ -55,7 +55,7 @@ export function AdminList() {
   const owners = admins.filter((a) => a.role === "owner").length;
   const change = (id: string, patch: Partial<Admin>) => d.set({ admins: admins.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
   return (
-    <Page title="ผู้ดูแล" about={<Sample />} actions={<><ResetButton draft={d} /><EditButton kind="primary" onClick={() => router.push("/th/admin/admins/invite")}><Plus size={17} />เชิญผู้ดูแล</EditButton></>}>
+    <Page title="ผู้ดูแล" actions={<><ResetButton draft={d} /><EditButton kind="primary" onClick={() => router.push("/th/admin/admins/invite")}><Plus size={17} />เชิญผู้ดูแล</EditButton></>}>
       <Card flush className="overflow-hidden">
         <Table min={780} head={["ผู้ดูแล", "บทบาท", "สถานะ", "ใช้งานล่าสุด", <span key="a" className="sr-only">จัดการ</span>]}>
           {admins.map((a) => {
@@ -93,11 +93,11 @@ export function Invite() {
     if (error || !name.trim()) return;
     office.save({ admins: [...admins, { id: `a${Date.now()}`, name: name.trim(), email, role, status: "invited", seen: "ยังไม่เคยเข้า" }] });
     addLog(`เชิญ ${name.trim()} เป็น${roles[role].name}`, "users");
-    toast("เพิ่มคำเชิญแล้ว แต่เวอร์ชันนี้ยังไม่ส่งอีเมลจริง");
+    toast("เพิ่มคำเชิญแล้ว แต่ระบบยังไม่ส่งอีเมล");
     router.push("/th/admin/admins");
   };
   return (
-    <Page title="เชิญผู้ดูแล" back={{ href: "/th/admin/admins", label: "ผู้ดูแล" }} about={<Sample>เวอร์ชันนี้ยังไม่ส่งอีเมลจริง</Sample>}>
+    <Page title="เชิญผู้ดูแล" back={{ href: "/th/admin/admins", label: "ผู้ดูแล" }}>
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_400px]">
         <Card title="คนที่จะเชิญ">
           <Field label="ชื่อ" error={tried && !name.trim() ? "ใส่ชื่อ" : undefined}><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="ชื่อที่ใช้ในทีม" /></Field>
@@ -178,7 +178,7 @@ export function General() {
           </div>
         </Card>
         <div className="flex flex-col gap-5">
-          <Card title={<>โลโก้<Sample>ต้องมี server</Sample></>}><div className="flex flex-wrap items-center justify-between gap-4"><span className="rounded-xl border border-line px-5 py-3.5"><Logo width={150} /></span><EditButton disabled>อัปโหลดโลโก้ใหม่</EditButton></div></Card>
+          <Card title="โลโก้"><div className="flex flex-wrap items-center justify-between gap-4"><span className="rounded-xl border border-line px-5 py-3.5"><Logo width={150} /></span><EditButton disabled>อัปโหลดโลโก้ใหม่</EditButton></div></Card>
           <Card title="ปิดปรับปรุงเว็บ">
             <Toggle on={g.closed} onChange={(closed) => set({ closed })} label="ปิดปรับปรุงเว็บ" text={<>แสดงหน้าปิดปรับปรุงแทนทุกหน้า<span className="block text-[13px]/[20px] text-muted">หลังบ้านยังเข้าได้ตามปกติ</span></>} />
             <Field label="ข้อความในหน้าปิดปรับปรุง"><TextArea rows={2} value={g.closedText} onChange={(e) => set({ closedText: e.target.value })} /></Field>
@@ -211,7 +211,7 @@ export function LoginSettings() {
             ))}
           </ul>
         </Card>
-        <Card title={<>อีเมลที่ระบบส่ง<Sample>ต้องมี server</Sample></>}>
+        <Card title="อีเมลที่ระบบส่ง">
           <Field label="ส่งจาก"><Input type="email" value={l.sender} onChange={(e) => set({ sender: e.target.value.trim() })} /></Field>
           <Toggle on={l.verify} onChange={(verify) => set({ verify })} label="ให้ยืนยันอีเมลก่อนใช้งาน" text="ให้ยืนยันอีเมลก่อนใช้งาน" />
           <ul className="border-t border-line">
@@ -234,12 +234,12 @@ export function LogPage() {
   const [area, setArea] = useState("");
   const { rows, pager } = usePages([...own, ...samplelog].filter((l) => !area || l.area === area), 12);
   return (
-    <Page title="ประวัติการแก้ไข" about="เก็บ 100 รายการล่าสุดของเบราว์เซอร์นี้ รายการที่มีป้ายเป็นข้อมูลตัวอย่าง">
+    <Page title="ประวัติการแก้ไข" about="เก็บ 100 รายการล่าสุดของเบราว์เซอร์นี้">
       <Card flush>
         <div className="p-4"><Select free aria-label="ส่วนของระบบ" value={area} onChange={(e) => setArea(e.target.value)} className="w-[240px]!" options={[["", "ทุกส่วนของระบบ"], ...Object.entries(areas)]} /></div>
         {rows.length ? (
           <Table min={760} head={["เวลา", "ใคร", "ทำอะไร", "ส่วนของระบบ"]}>
-            {rows.map((l, i) => <tr key={i}><td className="whitespace-nowrap text-muted">{l.at}</td><td className="whitespace-nowrap">{l.who}</td><td><span className="flex flex-wrap items-center gap-2 font-medium">{l.what}{samplelog.includes(l) && <Sample>ตัวอย่าง</Sample>}</span></td><td>{areas[l.area]}</td></tr>)}
+            {rows.map((l, i) => <tr key={i}><td className="whitespace-nowrap text-muted">{l.at}</td><td className="whitespace-nowrap">{l.who}</td><td className="font-medium">{l.what}</td><td>{areas[l.area]}</td></tr>)}
           </Table>
         ) : <Empty>ยังไม่มีการแก้ไขในส่วนนี้</Empty>}
         {pager}

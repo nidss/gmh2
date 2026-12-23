@@ -8,7 +8,7 @@ import { clicks, clickShare, logStore, office, roleIds, roles, samplelog, sessio
 import { site } from "@/lib/settings";
 import { Logo } from "../Brand";
 import { card } from "../ui";
-import { Badge, Card, LogoBox, Page, Sample, TextLink } from "./ui";
+import { Badge, Card, LogoBox, Page, TextLink } from "./ui";
 
 const icons: Record<Role, LucideIcon> = { owner: ShieldCheck, admin: UserRound, editor: FileText, viewer: ChartNoAxesCombined };
 
@@ -19,7 +19,7 @@ export function Login() {
       <div className={`${card} w-full max-w-[460px] rounded-[20px] p-6 sm:p-7`}>
         <Logo width={150} className="-ml-1" />
         <h1 className="mt-5 text-[22px]/[32px] font-bold">เข้าสู่ระบบหลังบ้าน</h1>
-        <p className="mt-1 text-[15px]/[24px] text-muted">เวอร์ชันทดลองไม่ใช้รหัสผ่าน เลือกบทบาทเพื่อดูว่าแต่ละคนเห็นอะไร</p>
+        <p className="mt-1 text-[15px]/[24px] text-muted">เลือกบทบาทเพื่อดูว่าแต่ละคนเห็นอะไร</p>
         <ul className="mt-5 flex flex-col gap-2.5">
           {roleIds.map((id) => {
             const Icon = icons[id];
@@ -108,23 +108,23 @@ export function Overview() {
     ...count(o.admins.filter((a) => a.status === "invited").length, "คำเชิญผู้ดูแลยังไม่ตอบรับ", "/th/admin/admins", "users"),
   ];
   const tiles = [
-    ["คลิกไปเว็บจอง 30 วัน", num(total), true],
-    ["ที่พักที่แสดง", `${shown.length}`, false],
-    ["เมืองที่แสดง", `${s.cities.filter((c) => c.on).length}`, false],
-    ["สมาชิก", num(o.members.length), true],
+    ["คลิกไปเว็บจอง 30 วัน", num(total)],
+    ["ที่พักที่แสดง", `${shown.length}`],
+    ["เมืองที่แสดง", `${s.cities.filter((c) => c.on).length}`],
+    ["สมาชิก", num(o.members.length)],
   ] as const;
   return (
     <Page title="ภาพรวม">
       <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {tiles.map(([k, v, sample]) => (
+        {tiles.map(([k, v]) => (
           <div key={k} className={`${card} flex flex-col gap-1 rounded-2xl px-5 py-4`}>
-            <dt className="flex flex-wrap items-center gap-x-2 text-[14px]/[22px] text-muted">{k}{sample && <Sample>ตัวอย่าง</Sample>}</dt>
+            <dt className="text-[14px]/[22px] text-muted">{k}</dt>
             <dd className="text-[28px]/[38px] font-bold tracking-[-0.4px]">{v}</dd>
           </div>
         ))}
       </dl>
       <div className="grid gap-5 xl:grid-cols-[1fr_340px]">
-        <Card title={<>คลิกไปเว็บจองต่อวัน<Sample /></>} about={formatRange(clicks[0].day, addDays(clicks[0].day, clicks.length - 1))} action={access.reports > 0 && <TextLink href="/th/admin/reports">ดูรายงาน</TextLink>}>
+        <Card title="คลิกไปเว็บจองต่อวัน" about={formatRange(clicks[0].day, addDays(clicks[0].day, clicks.length - 1))} action={access.reports > 0 && <TextLink href="/th/admin/reports">ดูรายงาน</TextLink>}>
           <ClickChart data={clicks} />
         </Card>
         <Card title="งานที่ต้องจัดการ" flush>
@@ -139,7 +139,7 @@ export function Overview() {
         </Card>
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
-        <Card title={<>เว็บจอง<Sample /></>} flush>
+        <Card title="เว็บจอง" flush>
           <ul className="border-t border-line">
             {s.providers.map((p) => (
               <li key={p.id} className="flex h-[54px] items-center gap-3 border-b border-line px-5 text-[14px]/[22px] last:border-0">

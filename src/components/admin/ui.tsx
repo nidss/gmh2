@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ExternalLink, FlaskConical, Menu, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ExternalLink, Menu, Search, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
@@ -77,11 +77,6 @@ export function Card({ title, about, action, flush = false, className = "", chil
     </section>
   );
 }
-
-/** ป้ายสำหรับหน้าที่ต้องมี server ก่อนถึงจะทำงานจริง */
-export const Sample = ({ children = "ข้อมูลตัวอย่าง" }: { children?: ReactNode }) => (
-  <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-[#fff4dc] px-2.5 text-[13px]/[20px] font-medium text-[#6f4a00]"><FlaskConical size={13} />{children}</span>
-);
 
 const tones = { good: "bg-[#e3f4ec] text-[#0b5f41]", off: "bg-[#eaf0f3] text-[#465a65]", warn: "bg-[#fff4dc] text-[#6f4a00]", bad: "bg-[#fdeaec] text-[#a01323]", info: "bg-tint text-[#0a5688]" };
 export const Badge = ({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) => (
