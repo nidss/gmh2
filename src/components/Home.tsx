@@ -211,7 +211,7 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
   return (
     <article className={`${card} relative flex flex-col overflow-hidden rounded-[19px]`}>
       <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
-      {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}% จากเมื่อวาน</span>}
+      {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
       <div className="flex flex-col gap-1 px-5 pt-3.5 pb-3">
         <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
