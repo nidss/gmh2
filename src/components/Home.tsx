@@ -214,8 +214,11 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
       {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
       <div className="flex flex-col gap-1.5 px-4 pt-4 pb-4">
-        <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
-        <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา<span className="ml-1.5 flex"><Stars n={h.stars} /></span></p>
+        <div className="flex flex-wrap items-center gap-x-2">
+          <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
+          <Stars n={h.stars} />
+        </div>
+        <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา</p>
       </div>
       <div className="mx-4 mt-auto flex flex-col justify-between gap-x-3 gap-y-3.5 border-t border-line pt-4 pb-4 @min-[288px]:flex-row @min-[288px]:items-end">
         <div>

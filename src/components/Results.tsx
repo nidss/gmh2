@@ -181,8 +181,11 @@ function Row({ hotel: h, offers, units, stayText }: { hotel: Hotel; offers: Offe
       <SaveButton id={h.id} name={h.name} className="absolute top-[21px] left-[21px] size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
       <div className="flex min-w-0 flex-1 flex-col px-1 md:px-[18px] md:pt-[7px] md:pb-[11px]">
         {/* แต่ละคำเป็น inline-block ชื่อจึงขึ้นบรรทัดใหม่ตรงช่องว่าง ไม่ตัดกลางคำ */}
-        <h2 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name.split(" ").map((word) => <span key={word}><span className="inline-block">{word}</span> </span>)}</Link></h2>
-        <p className="mt-[5px] flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={14} />พัทยา<span className="ml-1 flex"><Stars n={h.stars} /></span></p>
+        <div className="flex flex-wrap items-center gap-x-2.5">
+          <h2 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name.split(" ").map((word) => <span key={word}><span className="inline-block">{word}</span> </span>)}</Link></h2>
+          <Stars n={h.stars} />
+        </div>
+        <p className="mt-[5px] flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={14} />พัทยา</p>
         {reviews ? <ReviewSummary data={reviews} href={`${href}#reviews`} className="mt-2.5" /> : <p className="mt-2.5 text-[14px]/[22px] text-muted">ยังไม่มีรีวิว</p>}
         <p className="mt-2.5 max-w-[262px] text-[14px]/[22.4px] text-muted">{h.highlights.map((a, i) => <span key={a}><span className="whitespace-nowrap">{amenityNames[a]}{i < h.highlights.length - 1 && " ·"}</span> </span>)}</p>
         <Link href={href} className={`mt-auto flex items-center gap-1 pt-3 text-[14px]/[22px] ${link}`}>ดูรายละเอียด<ChevronRight size={15} /></Link>

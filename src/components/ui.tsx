@@ -12,7 +12,7 @@ export const link = "font-semibold text-link hover:underline underline-offset-4"
 
 export function Stars({ n, size = 13, gap = 1 }: { n: number; size?: number; gap?: number }) {
   return (
-    <span className="inline-flex text-star" style={{ gap }} role="img" aria-label={`${n} ดาว`}>
+    <span className="inline-flex text-star" style={{ gap }} role="img" aria-label={`โรงแรม ${n} ดาว`}>
       {Array.from({ length: n }, (_, i) => (
         <Star key={i} size={size} fill="currentColor" />
       ))}
