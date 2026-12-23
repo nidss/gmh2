@@ -21,11 +21,12 @@ npm run dev
 | `/th/hotels?country=it` | เมืองในประเทศนั้น |
 | `/th/hotels?all=1` | ที่พักทุกประเทศ ประเทศของผู้ใช้ขึ้นก่อน |
 | `/th/hotels?city=pattaya` | ผลการค้นหา |
-| `/th/hotels/[id]` | รายละเอียดที่พัก (`hotel-1` ถึง `hotel-5`) |
+| `/th/hotels/[id]` | รายละเอียดที่พัก (`hotel-1` ถึง `hotel-15`) |
 | `/th/redirect?hotel=…&offer=…` | กำลังพาไปเว็บจอง |
 | `/th/saved`, `/th/recent`, `/th/searches` | ที่บันทึก และประวัติ (เก็บใน localStorage) |
 | `/th/forgot-password`, `?step=reset` | ลืมรหัสผ่าน และตั้งรหัสผ่านใหม่ |
 | `/th/privacy-policy`, `/th/terms-of-service` | นโยบาย และข้อตกลง |
+| `/th/sitemap` | รวมลิงก์ทุกหน้า |
 
 ## แถบค้นหาในหน้าที่พัก
 
