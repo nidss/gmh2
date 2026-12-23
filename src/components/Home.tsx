@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, CalendarDays, Check, ChevronDown, ChevronRight, ExternalLink, MapPin, Search, UsersRound } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, CalendarDays, ChevronDown, ChevronRight, ExternalLink, MapPin, Search, UsersRound } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +10,7 @@ import styleFamily from "@/assets/photos/style-family.webp";
 import stylePet from "@/assets/photos/style-pet.webp";
 import stylePool from "@/assets/photos/style-pool.webp";
 import styleSea from "@/assets/photos/style-sea.webp";
-import { amenityNames, baht, bestPerProvider, cities, dropPercent, getCity, getHotel, minPrice, providerIds, type Hotel } from "@/lib/data";
+import { baht, bestPerProvider, cities, dropPercent, getCity, getHotel, minPrice, providerIds, type Hotel } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { commitSearch, defaultSearch, draftStore, guestText, historyStore, recentStore, searchStore, stay, type Search as SearchValue } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
@@ -213,26 +213,20 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
       <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
       {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
-      <div className="flex flex-col gap-1 px-5 pt-3.5 pb-3">
+      <div className="flex flex-col gap-1.5 px-5 pt-4 pb-4">
         <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
         <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา<span className="ml-1.5 flex"><Stars n={h.stars} /></span></p>
-        <ul className="flex gap-3 text-[13px]/[20.2px] text-link">
-          {h.tags.map((t) => <li key={t} className="flex items-center gap-1"><Check size={15} />{amenityNames[t]}</li>)}
-        </ul>
       </div>
-      <div className="mx-5 mt-auto flex items-end justify-between gap-3 border-t border-line pt-3 pb-4">
+      <div className="mx-5 mt-auto flex items-end justify-between gap-3 border-t border-line pt-4 pb-5">
         <div>
-          <p className="flex items-center gap-2">
-            <ProviderLogo id={best.provider} size={22} />
-            <span className="rounded-md bg-success px-2 py-px text-[12px]/[18px] font-semibold text-white">ถูกสุด</span>
-          </p>
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-[22px]/[32px] font-bold text-link">{baht(best.price * units, 0)}</span>
+          <p className="flex items-center gap-2 text-[13px]/[20px] text-muted">ถูกสุดจาก<ProviderLogo id={best.provider} size={22} /></p>
+          <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[24px]/[32px] font-bold tracking-[-0.3px] text-link">{baht(best.price * units, 0)}</span>
             {drop > 0 && <s className="text-[14px]/[20px] text-muted"><span className="sr-only">ราคาเมื่อวาน </span>{baht(h.yesterday! * units, 0)}</s>}
           </p>
-          <p className="text-[13px]/[18px] text-muted">รวมภาษี {stayText}</p>
+          <p className="mt-1 text-[13px]/[20px] text-muted">รวมภาษี {stayText}</p>
         </div>
-        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-[18px] text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
+        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-4 text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
       </div>
     </article>
   );

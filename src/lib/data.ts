@@ -60,8 +60,6 @@ export type Hotel = {
   amenities: Amenity[];
   /** สิ่งอำนวยความสะดวกที่โชว์ในแถวผลการค้นหา */
   highlights: Amenity[];
-  /** ป้ายสั้นบนการ์ดหน้าแรก */
-  tags: Amenity[];
   overview: string;
   offers: Offer[];
   /** ราคาต่ำสุดของเมื่อวาน (ตัวเลขสมมติ) ไม่ใส่ถ้าราคาไม่ได้ลด */
@@ -101,7 +99,6 @@ export const hotels: Hotel[] = [
     gallery: single(photos.hotel3, "ลมทะเล เรสซิเดนซ์"),
     amenities: ["wifi", "aircon", "parking", "family"],
     highlights: ["wifi", "aircon", "parking", "family"],
-    tags: ["parking", "wifi"],
     overview: "ลมทะเล เรสซิเดนซ์เป็นโรงแรม 3 ดาว อยู่ย่านจอมเทียน พัทยา มีที่จอดรถและ Wi-Fi ฟรี เหมาะสำหรับครอบครัว",
     offers: buildOffers(1290, { expedia: false }),
     yesterday: 1720,
@@ -118,7 +115,6 @@ export const hotels: Hotel[] = [
     gallery: single(photos.hotel5, "จอมเทียน การ์เดน"),
     amenities: ["wifi", "aircon", "pool", "parking", "family"],
     highlights: ["wifi", "aircon", "pool", "parking"],
-    tags: ["pool", "parking"],
     overview: "จอมเทียน การ์เดนเป็นโรงแรม 3 ดาว อยู่ย่านจอมเทียน พัทยา มีสระว่ายน้ำและที่จอดรถ เหมาะสำหรับครอบครัว",
     offers: buildOffers(1450),
   },
@@ -134,7 +130,6 @@ export const hotels: Hotel[] = [
     gallery: single(photos.hotel4, "บ้านริมผา พัทยา"),
     amenities: ["wifi", "aircon", "pool", "restaurant", "spa", "shuttle"],
     highlights: ["wifi", "aircon", "pool", "restaurant"],
-    tags: ["pool", "restaurant"],
     overview: "บ้านริมผา พัทยาเป็นโรงแรม 4 ดาว อยู่ย่านพระตำหนัก พัทยา มีสระว่ายน้ำ สปา ห้องอาหาร และบริการรถรับส่ง",
     offers: buildOffers(1890),
   },
@@ -150,7 +145,6 @@ export const hotels: Hotel[] = [
     gallery: single(photos.hotel2, "เดอะ พาล์ม พัทยา"),
     amenities: ["wifi", "aircon", "pool", "pets", "parking", "restaurant", "shuttle"],
     highlights: ["wifi", "aircon", "pool", "pets"],
-    tags: ["pets", "pool"],
     overview: "เดอะ พาล์ม พัทยาเป็นโรงแรม 4 ดาว อยู่ย่านพระตำหนัก พัทยา มีสระว่ายน้ำ ห้องอาหาร ที่จอดรถ และรับสัตว์เลี้ยง",
     offers: buildOffers(2190),
     yesterday: 2490,
@@ -176,7 +170,6 @@ export const hotels: Hotel[] = [
     ],
     amenities: ["wifi", "aircon", "parking", "family", "pool", "gym", "spa", "beach", "restaurant"],
     highlights: ["wifi", "aircon", "beach", "pool"],
-    tags: ["pool", "beach"],
     overview:
       "โรงแรมม่านฟ้าริมอ่าวเป็นโรงแรม 5 ดาวติดทะเล อยู่บนถนนเลียบชายหาด พัทยากลาง มีสระว่ายน้ำ ฟิตเนส สปา และห้องอาหารในที่พัก เหมาะสำหรับครอบครัว",
     offers: buildOffers(3490, { extra: true }),
