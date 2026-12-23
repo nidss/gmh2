@@ -23,7 +23,7 @@ export const FieldError = ({ children }: { children: string }) => <span role="al
 export function NewPasswordFields({ first, setFirst, second, setSecond, error, setError }: ReturnType<typeof useNewPassword>) {
   return (
     <>
-      <Field label="รหัสผ่านใหม่" icon={Lock} secret required minLength={8} autoComplete="new-password" value={first} onChange={(e) => { setFirst(e.target.value); setError(""); }}
+      <Field label="รหัสผ่านใหม่" icon={Lock} secret required minLength={8} autoComplete="new-password" placeholder="ตั้งรหัสผ่านใหม่" value={first} onChange={(e) => { setFirst(e.target.value); setError(""); }}
         hint={<span className={`mt-1 flex items-center gap-2 text-[14px]/[22px] font-medium ${first.length >= 8 ? "text-success" : "text-muted"}`}><Check size={16} />อย่างน้อย 8 ตัวอักษร</span>} />
       <Field label="ยืนยันรหัสผ่านใหม่" icon={Lock} secret required autoComplete="new-password" placeholder="พิมพ์รหัสผ่านอีกครั้ง" value={second} onChange={(e) => { setSecond(e.target.value); setError(""); }}
         hint={error && <FieldError>{error}</FieldError>} />
