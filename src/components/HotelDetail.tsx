@@ -91,11 +91,11 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
 
         <div className="mt-2 flex flex-wrap items-end justify-between gap-5">
           <div className="flex flex-col gap-2">
-            <h1 className="text-[28px]/[38px] font-bold tracking-[-0.6px] md:text-[34px]/[45px]">{hotel.name}</h1>
-            <div className="flex flex-wrap items-center gap-3">
-              <Stars n={hotel.stars} />
-              {reviews && <ReviewSummary data={reviews} href="#reviews" />}
+            <div className="flex flex-wrap items-center gap-x-3">
+              <h1 className="text-[28px]/[38px] font-bold tracking-[-0.6px] md:text-[34px]/[45px]">{hotel.name}</h1>
+              <Stars n={hotel.stars} size={18} gap={2} />
             </div>
+            {reviews && <ReviewSummary data={reviews} href="#reviews" />}
             <p className="flex flex-wrap items-center gap-x-[7px] text-[15px]/[24px]">
               <MapPin size={17} className="text-muted" />{hotel.address}
               <a href="#location" className={link}>ดูบนแผนที่</a>
