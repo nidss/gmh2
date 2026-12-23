@@ -11,9 +11,8 @@ import line from "@/assets/brand/line.svg";
 import type { LoginId } from "@/lib/content";
 import { accessOf, addLog, areas, logStore, office, roleIds, roles, samplelog, type Admin, type Area, type Level, type Role } from "@/lib/office";
 import { site } from "@/lib/settings";
-import { Logo } from "../Brand";
 import { toast } from "../ui";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, initial, Input, Page, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
+import { Badge, button, Card, confirm, EditButton, Empty, Field, initial, Input, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
 
 const Face = ({ name }: { name: string }) => <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tint text-[15px] font-bold text-link">{initial(name)}</span>;
 const Person = ({ name, email }: { name: string; email: string }) => <span className="flex items-center gap-3"><Face name={name} /><span><span className="block text-[15px] font-medium">{name}</span><span className="text-[13px] text-muted">{email}</span></span></span>;
@@ -179,7 +178,7 @@ export function General() {
           </div>
         </Card>
         <div className="flex flex-col gap-5">
-          <Card title="โลโก้"><div className="flex flex-wrap items-center justify-between gap-4"><span className="rounded-xl border border-line px-5 py-3.5"><Logo width={150} /></span><EditButton disabled>อัปโหลดโลโก้ใหม่</EditButton></div></Card>
+          <Card title="โลโก้"><PhotoField contain label="ใช้ทุกหน้าและในหลังบ้าน" id={g.logo ?? "logo"} onChange={(logo) => set({ logo })} />{g.logo && <EditButton className="self-start" onClick={() => set({ logo: undefined })}>กลับไปใช้โลโก้เดิม</EditButton>}</Card>
           <Card title="ปิดปรับปรุงเว็บ">
             <Toggle on={g.closed} onChange={(closed) => set({ closed })} label="ปิดปรับปรุงเว็บ" text={<>แสดงหน้าปิดปรับปรุงแทนทุกหน้า<span className="block text-[13px]/[20px] text-muted">หลังบ้านยังเข้าได้ตามปกติ</span></>} />
             <Field label="ข้อความในหน้าปิดปรับปรุง"><TextArea rows={2} value={g.closedText} onChange={(e) => set({ closedText: e.target.value })} /></Field>

@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronDown, ExternalLink, Menu, Search, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Menu, Search, Trash2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, use, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { ProviderId } from "@/lib/data";
 import { addLog, type Area, type Level } from "@/lib/office";
-import { library, photoOf, same, type PhotoItem, type Settings } from "@/lib/settings";
+import { photoOf, same, type Settings } from "@/lib/settings";
+import { addUpload, uploadHint, uploadTypes } from "@/lib/uploads";
 import { ProviderLogo } from "../Brand";
 import { btn, card, link, toast } from "../ui";
 
@@ -180,7 +182,10 @@ export function IconButton({ label, children, ...rest }: { label: string; childr
   const ok = useEditable();
   return <button type="button" {...rest} aria-label={label} title={label} disabled={!ok || rest.disabled} className={iconButton}>{children}</button>;
 }
-export function Mover<T>({ list, at, name, onChange }: { list: T[]; at: number; name: string; onChange: (list: T[]) => void }) {
+/** row = รายการเรียงแนวนอน ใช้ลูกศรซ้ายขวา */
+export function Mover<T>({ list, at, name, row = false, onChange }: { list: T[]; at: number; name: string; row?: boolean; onChange: (list: T[]) => void }) {
+  const [Back, Next] = row ? [ArrowLeft, ArrowRight] : [ArrowUp, ArrowDown];
+  const [back, next] = row ? ["ไปก่อนหน้า", "ไปถัดไป"] : ["ขึ้น", "ลง"];
   const go = (to: number) => {
     const next = [...list];
     [next[at], next[to]] = [next[to], next[at]];
@@ -188,8 +193,8 @@ export function Mover<T>({ list, at, name, onChange }: { list: T[]; at: number; 
   };
   return (
     <span className="flex">
-      <IconButton label={`เลื่อน ${name} ขึ้น`} disabled={at === 0} onClick={() => go(at - 1)}><ArrowUp size={17} /></IconButton>
-      <IconButton label={`เลื่อน ${name} ลง`} disabled={at === list.length - 1} onClick={() => go(at + 1)}><ArrowDown size={17} /></IconButton>
+      <IconButton label={`เลื่อน ${name} ${back}`} disabled={at === 0} onClick={() => go(at - 1)}><Back size={17} /></IconButton>
+      <IconButton label={`เลื่อน ${name} ${next}`} disabled={at === list.length - 1} onClick={() => go(at + 1)}><Next size={17} /></IconButton>
     </span>
   );
 }
@@ -309,32 +314,70 @@ export function SaveBar({ draft, error }: { draft: Pick<Draft<unknown>, "dirty" 
   );
 }
 
-const groups: PhotoItem["group"][] = ["ที่พัก", "เมือง", "หน้าเว็บ"];
-export function PhotoPicker({ start = "ที่พัก", onPick, onClose }: { start?: PhotoItem["group"]; onPick: (id: string) => void; onClose: () => void }) {
-  const [group, setGroup] = useState<string>(start);
+/** รับไฟล์รูปจากการเลือกหรือลากมาวาง แล้วส่งรหัสรูปให้ onAdd */
+export function useUpload(onAdd: (ids: string[]) => void, multiple = false) {
+  const ok = useEditable();
+  const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
+  // ระหว่างย่อรูปผู้ใช้อาจแก้ค่าอื่น จึงเรียก onAdd ของการวาดครั้งล่าสุดเสมอ
+  const latest = useRef<typeof onAdd | null>(null);
+  useLayoutEffect(() => {
+    latest.current = onAdd;
+    return () => { latest.current = null; };
+  });
+  const send = async (files: File[]) => {
+    if (!ok || busy || !files.length) return;
+    setBusy(true);
+    setErrors([]);
+    const all = await Promise.all((multiple ? files : files.slice(0, 1)).map(addUpload));
+    const ids = all.flatMap((r) => ("id" in r ? r.id : []));
+    // วาดให้เสร็จก่อน เผื่อ section อื่นอัปโหลดเสร็จพร้อมกันจะได้ไม่ทับกัน
+    flushSync(() => { if (ids.length) latest.current?.(ids); });
+    setErrors(all.flatMap((r) => ("error" in r ? r.error : r.warning ?? [])));
+    setBusy(false);
+  };
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const drop = {
+    onDragOver: (e: DragEvent) => { if (hasFiles(e)) { e.preventDefault(); setOver(ok); } },
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); },
+    onDrop: (e: DragEvent) => { if (hasFiles(e)) { e.preventDefault(); setOver(false); void send([...e.dataTransfer.files]); } },
+  };
+  return { busy, over, errors, send, drop, multiple, ok };
+}
+type Uploading = ReturnType<typeof useUpload>;
+
+/** ช่องเลือกไฟล์ box = กรอบเส้นประ ไม่ใส่ = ปุ่ม */
+export function UploadInput({ up, label, name = label, box = false, className = "" }: { up: Uploading; label: string; /** ชื่อสำหรับโปรแกรมอ่านหน้าจอ */ name?: string; box?: boolean; className?: string }) {
+  const off = !up.ok || up.busy;
+  const look = box
+    ? `flex flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed px-3 py-4 text-center ${up.over ? "border-primary bg-tint" : "border-[#8fb3c4] bg-soft"} ${off ? "" : "hover:border-primary hover:bg-tint"}`
+    : `${button.plain} self-start`;
   return (
-    <Modal wide title="เลือกรูปจากคลัง" onClose={onClose}>
-      <Tabs label="หมวดรูป" items={groups.map((g) => [g, g])} value={group} onChange={setGroup} />
-      <div className="mt-4 grid max-h-[52vh] grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-4">
-        {library.filter((p) => p.group === group).map((p) => (
-          <button key={p.id} type="button" onClick={() => onPick(p.id)} className="flex flex-col gap-1.5 rounded-xl text-left text-[13px]/[20px] hover:text-link">
-            <Thumb id={p.id} className="aspect-[4/3] w-full" /><span className="line-clamp-2 px-0.5">{p.name}</span>
-          </button>
-        ))}
-      </div>
-    </Modal>
+    <label className={`${look} relative has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${off ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${className}`}>
+      <input type="file" aria-label={name} accept={uploadTypes.join()} multiple={up.multiple} disabled={off} onChange={(e) => { void up.send([...(e.target.files ?? [])]); e.target.value = ""; }} className="sr-only" />
+      <Upload size={box ? 22 : 17} className={box ? "text-link" : ""} />
+      <span className={box ? "text-[14px]/[22px] font-semibold text-link" : ""}>{up.busy ? "กำลังอัปโหลด…" : label}</span>
+      {box && <span className="text-[13px]/[20px] text-muted">{up.multiple ? "หรือลากรูปมาวาง" : uploadHint}</span>}
+    </label>
   );
 }
-export function PhotoField({ label, id, start, onChange }: { label: string; id: string; start?: PhotoItem["group"]; onChange: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
+export const UploadErrors = ({ up }: { up: Uploading }) => up.errors.length > 0 && <ul role="alert" className="text-[13px]/[20px] text-[#a01323]">{up.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>;
+
+/** รูปเดียวที่เปลี่ยนได้ด้วยการอัปโหลด id ว่าง = ยังไม่มีรูป */
+export function PhotoField({ label, id, error, contain = false, onChange }: { label: string; id: string; error?: string; /** โชว์ทั้งรูป ไม่ตัดขอบ ใช้กับโลโก้ */ contain?: boolean; onChange: (id: string) => void }) {
+  const up = useUpload(([p]) => onChange(p));
   return (
-    <div className="flex flex-col gap-1.5">
+    <div role="group" aria-label={label} className="flex flex-col gap-1.5" {...up.drop}>
       <span className="text-[14px]/[22px] font-medium">{label}</span>
-      <div className="flex items-center gap-4">
-        <Thumb id={id} className="h-[84px] w-[126px]" />
-        <EditButton onClick={() => setOpen(true)}>เปลี่ยนรูป</EditButton>
-      </div>
-      {open && <PhotoPicker start={start} onClose={() => setOpen(false)} onPick={(p) => { onChange(p); setOpen(false); }} />}
+      {id ? (
+        <div className="flex items-center gap-4">
+          <span className={`rounded-[9px] ${up.over ? "ring-2 ring-primary" : ""} ${contain ? "border border-line p-2.5" : ""}`}><Thumb id={id} className={contain ? "h-10 w-[126px] object-contain!" : "h-[84px] w-[126px]"} /></span>
+          <span className="flex min-w-0 flex-col gap-1.5"><UploadInput up={up} label="อัปโหลดรูปใหม่" name={`อัปโหลดรูปใหม่ ${label}`} /><span className="text-[13px]/[20px] text-balance text-muted">{uploadHint}</span></span>
+        </div>
+      ) : <UploadInput box up={up} label="อัปโหลดรูป" name={`อัปโหลดรูป ${label}`} className="min-h-[132px]" />}
+      <UploadErrors up={up} />
+      {error && <span className="text-[13px]/[20px] text-[#a01323]">{error}</span>}
     </div>
   );
 }

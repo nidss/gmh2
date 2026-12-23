@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type ComponentType } from "react";
 import { accessOf, office, roles, session } from "@/lib/office";
 import { useMounted } from "@/lib/store";
+import { useUploads } from "@/lib/uploads";
 import { Toaster } from "../ui";
 import { AdminBooking, AdminBookings, DealEdit, DealList, DealNew, Payouts } from "./Direct";
 import { Frame } from "./Frame";
@@ -29,6 +30,7 @@ const url = (path: string) => `/th/admin${path && `/${path}`}`;
 
 export function Shell({ path }: { path: string }) {
   const mounted = useMounted();
+  useUploads();
   const role = session.use();
   const access = accessOf(office.store.use(), role ?? "viewer");
 

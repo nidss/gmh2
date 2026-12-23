@@ -43,7 +43,7 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
   );
 }
 
-const blank: Room = { id: "", name: "", photo: "hotel3", beds: "เตียงใหญ่ 1 เตียง", guests: 2, units: 1, price: 0, weekend: 0, breakfast: false, freeDays: 3, on: true };
+const blank: Room = { id: "", name: "", photo: "", beds: "เตียงใหญ่ 1 เตียง", guests: 2, units: 1, price: 0, weekend: 0, breakfast: false, freeDays: 3, on: true };
 
 export function RoomEdit({ deal: { id } }: { deal: Deal }) {
   const params = useSearchParams();
@@ -57,7 +57,7 @@ export function RoomEdit({ deal: { id } }: { deal: Deal }) {
   if (!r) return <Page title="ไม่พบห้องนี้" back={back}><Card><Empty>ห้องนี้อาจถูกลบไปแล้ว</Empty></Card></Page>;
   const put = (patch: Partial<Room>) => set({ rooms: deal.rooms.some((x) => x.id === r.id) ? deal.rooms.map((x) => (x.id === r.id ? { ...x, ...patch } : x)) : [...deal.rooms, { ...r, ...patch }] });
   const num = (key: "price" | "weekend" | "units" | "guests") => ({ inputMode: "numeric" as const, value: r[key] || "", onChange: (e: { target: { value: string } }) => put({ [key]: Number(e.target.value.replace(/\D/g, "")) }) });
-  const error = !r.name.trim() ? "ใส่ชื่อห้องก่อนบันทึก" : !r.price || !r.weekend ? "ใส่ราคาทั้งสองช่อง" : !r.units || !r.guests ? "ใส่จำนวนห้องและจำนวนคน" : undefined;
+  const error = !r.name.trim() ? "ใส่ชื่อห้องก่อนบันทึก" : !r.price || !r.weekend ? "ใส่ราคาทั้งสองช่อง" : !r.units || !r.guests ? "ใส่จำนวนห้องและจำนวนคน" : !r.photo ? "อัปโหลดรูปห้องก่อนบันทึก" : undefined;
   const save = () => {
     if (!isNew) return draft.save();
     const fresh = `room-${Date.now().toString(36)}`;

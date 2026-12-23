@@ -46,7 +46,7 @@ export function CityList() {
   );
 }
 
-const blank: CityData = { id: "", name: "", country: "th", count: 0, from: 0, photo: "city-pattaya", popular: false, on: true };
+const blank: CityData = { id: "", name: "", country: "th", count: 0, from: 0, photo: "", popular: false, on: true };
 
 export function CityEdit() {
   const router = useRouter();
@@ -83,10 +83,10 @@ export function CityEdit() {
         </Card>
         <div className="flex flex-col gap-5">
           <Card title="การแสดงผล"><Toggle on={c.on} onChange={(on) => set({ on })} label="แสดงบนหน้าเว็บ" text={<>แสดงบนหน้าเว็บ<span className="block text-[13px]/[20px] text-muted">ปิดแล้วที่พักในเมืองนี้จะไม่แสดงด้วย</span></>} /></Card>
-          <Card title="รูปเมือง"><PhotoField label="ใช้ในการ์ดจุดหมาย" id={c.photo} start="เมือง" onChange={(photo) => set({ photo })} /></Card>
+          <Card title="รูปเมือง"><PhotoField label="ใช้ในการ์ดจุดหมาย" id={c.photo} onChange={(photo) => set({ photo })} /></Card>
         </div>
       </div>
-      <SaveBar draft={{ ...d, save: () => { d.save(); if (isNew) router.push("/th/admin/cities"); } }} error={!c.name.trim() ? "ใส่ชื่อเมืองก่อนบันทึก" : undefined} />
+      <SaveBar draft={{ ...d, save: () => { d.save(); if (isNew) router.push("/th/admin/cities"); } }} error={!c.name.trim() ? "ใส่ชื่อเมืองก่อนบันทึก" : !c.photo ? "อัปโหลดรูปเมืองก่อนบันทึก" : undefined} />
     </Page>
   );
 }

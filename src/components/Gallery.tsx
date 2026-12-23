@@ -16,7 +16,7 @@ export function Gallery({ photos, full }: { photos: Photo[]; full: boolean }) {
   const categories = [...new Set(photos.map((p) => p.category))];
   // รูปข้างสองช่องเป็นรูปถัดไปในชุดทั้งหมดเสมอ
   const main = photos.indexOf(current);
-  const side = [1, 2].map((n) => photos[(main + n) % photos.length]);
+  const side = [1, 2].slice(0, photos.length - 1).map((n) => (main + n) % photos.length);
   const show = (p: Photo) => { setCategory(null); setIndex(photos.indexOf(p)); };
   const arrow = "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white shadow-[0_1px_5px_rgba(0,0,0,.12)] hover:bg-soft";
   const pill = "h-9 shrink-0 rounded-[18px] px-3.5 text-[14px]/[22px] whitespace-nowrap";
@@ -25,7 +25,7 @@ export function Gallery({ photos, full }: { photos: Photo[]; full: boolean }) {
     <section aria-label="รูปที่พัก" className="mt-6 flex flex-col gap-3 rounded-[20px] border border-line bg-white p-3">
       <div className="flex gap-3">
         <div className="relative h-[260px] min-w-0 flex-1 overflow-hidden rounded-xl md:h-[480px]" aria-live="polite">
-          <Image key={current.alt} src={current.src} alt={current.alt} preload className="size-full object-cover" />
+          <Image key={main} src={current.src} alt={current.alt} preload className="size-full object-cover" />
           {count > 1 && (
             <>
               <button type="button" aria-label="รูปก่อนหน้า" className={`${arrow} left-4`} onClick={() => setIndex(at(-1))}><ChevronLeft size={20} /></button>
@@ -36,9 +36,9 @@ export function Gallery({ photos, full }: { photos: Photo[]; full: boolean }) {
         </div>
         {full && (
           <div className="hidden w-[400px] shrink-0 flex-col gap-3 lg:flex">
-            {side.map((p) => (
-              <button key={p.alt} type="button" onClick={() => show(p)} aria-label={`ดูรูป ${p.alt}`} className="h-[234px] overflow-hidden rounded-xl">
-                <Image src={p.src} alt="" className="size-full object-cover" />
+            {side.map((i) => (
+              <button key={i} type="button" onClick={() => show(photos[i])} aria-label={`ดูรูป ${photos[i].alt}`} className="min-h-0 flex-1 overflow-hidden rounded-xl">
+                <Image src={photos[i].src} alt="" className="size-full object-cover" />
               </button>
             ))}
           </div>
@@ -57,10 +57,10 @@ export function Gallery({ photos, full }: { photos: Photo[]; full: boolean }) {
             })}
           </div>
           <div className="no-scrollbar flex gap-3 overflow-x-auto">
-            {photos.map((p) => {
+            {photos.map((p, i) => {
               const on = p === current;
               return (
-                <button key={p.alt} type="button" aria-label={`ดูรูป ${p.alt}`} aria-pressed={on} onClick={() => show(p)} className="relative h-[92px] w-[142.5px] shrink-0 overflow-hidden rounded-[10px] lg:shrink">
+                <button key={i} type="button" aria-label={`ดูรูป ${p.alt}`} aria-pressed={on} onClick={() => show(p)} className="relative h-[92px] w-[142.5px] shrink-0 overflow-hidden rounded-[10px] lg:shrink">
                   <Image src={p.src} alt="" className="size-full object-cover" />
                   {on && <span className="absolute inset-0 rounded-[10px] border-[3px] border-primary" />}
                 </button>

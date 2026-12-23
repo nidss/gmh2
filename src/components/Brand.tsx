@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import agoda from "@/assets/brand/agoda.svg";
 import booking from "@/assets/brand/booking.svg";
@@ -5,11 +7,17 @@ import expedia from "@/assets/brand/expedia.svg";
 import logo from "@/assets/brand/logo.svg";
 import trip from "@/assets/brand/trip.svg";
 import { providers, type OfferSource, type ProviderId } from "@/lib/data";
+import { photoOf, site } from "@/lib/settings";
+import { useUploads } from "@/lib/uploads";
 
 export function Logo({ width = 181, className = "" }: { width?: number; className?: string }) {
-  return (
-    <Image src={logo} alt="Go More Hub" width={width} height={Math.round((width * 50) / 181.11)} className={className} loading="eager" />
-  );
+  // อ่านจาก store เอง เพราะหลังบ้านและหน้าของโรงแรมไม่ได้อยู่ใต้ SiteProvider
+  const { name, logo: own } = site.merge(site.store.use()).general;
+  useUploads();
+  const height = Math.round((width * 50) / 181.11);
+  // โลโก้ที่อัปโหลดสัดส่วนไม่แน่นอน ให้อยู่ในกรอบเท่าโลโก้เดิม
+  if (own) return <Image src={photoOf(own)} alt={name} width={width} height={height} className={`object-contain object-left ${className}`} style={{ maxWidth: width, maxHeight: height }} loading="eager" />;
+  return <Image src={logo} alt="Go More Hub" width={width} height={height} className={className} loading="eager" />;
 }
 
 // อัตราส่วนกว้างต่อสูงของไฟล์ และความสูงเทียบกับโลโก้ Agoda ที่ design ใช้ให้ดูเท่ากันด้วยตา

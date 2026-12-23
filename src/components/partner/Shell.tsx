@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { ComponentType } from "react";
 import { dealNames, direct, partnerRoles, partnerSession, useBookings, type Deal } from "@/lib/direct";
 import { useMounted } from "@/lib/store";
+import { useUploads } from "@/lib/uploads";
 import { BookingDetail, BookingList, useHotelName } from "../admin/BookingDesk";
 import { Frame } from "../admin/Frame";
 import { Badge, Card, Empty, Page, TextLink } from "../admin/ui";
@@ -22,6 +23,7 @@ const screens: Record<string, ComponentType<{ deal: Deal }>> = {
 
 export function PartnerShell({ path }: { path: string }) {
   const mounted = useMounted();
+  useUploads();
   const router = useRouter();
   const me = partnerSession.use();
   const { deals } = direct.merge(direct.store.use());

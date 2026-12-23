@@ -59,10 +59,10 @@ export function Frame({ groups, label, home, here, title, access, onLogout, chil
             <button type="button" aria-label="ปิดเมนู" onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full hover:bg-soft lg:hidden"><X size={20} /></button>
           </div>
           {title && <div className="border-b border-line px-5 py-3.5">{title}</div>}
-          <nav aria-label={label} className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
+          <nav aria-label={label} className="flex flex-1 flex-col gap-1.5 overflow-y-auto px-3 py-3 [scrollbar-width:thin]">
             {groups.map((g) => g.items.length > 0 && (
-              <div key={g.title}>
-                {g.title && <h2 className="px-3 pb-1 text-[13px]/[20px] text-muted">{g.title}</h2>}
+              <div key={g.title} className="border-line not-first:border-t not-first:pt-2">
+                {g.title && <h2 className="px-3 pb-1 text-[13px]/[20px] font-bold text-ink">{g.title}</h2>}
                 <ul>
                   {g.items.map(({ path: p, href, name, Icon, count }) => (
                     <li key={p}>

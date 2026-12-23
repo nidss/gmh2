@@ -8,8 +8,10 @@ export type Content = {
   home: {
     title: string;
     sub: string;
-    /** รหัสรูปในคลังรูป */
+    /** รหัสรูป */
     photo: string;
+    /** รูปที่เปลี่ยนของส่วนเลือกตามสไตล์ key คือ id ใน styles */
+    styles?: Record<string, string>;
     sections: { id: SectionId; title: string; on: boolean }[];
   };
   /** auto = เลือกตามประเทศของผู้ใช้จาก pool, ปิด auto = โชว์ ids ตามลำดับ */
@@ -23,10 +25,18 @@ export type Content = {
     help: { label: string; href: string; on: boolean }[];
     contacts: { id: ContactId; name: string; href: string; on: boolean }[];
   };
-  general: { name: string; currency: string; timezone: string; email: string; closed: boolean; closedText: string };
+  general: { name: string; currency: string; timezone: string; email: string; /** รหัสรูปโลโก้ที่อัปโหลด */ logo?: string; closed: boolean; closedText: string };
   login: { methods: Record<LoginId, boolean>; sender: string; verify: boolean; mails: { id: string; name: string; subject: string; on: boolean }[] };
   languages: { id: LangId; on: boolean }[];
 };
+
+/** การ์ดในส่วนเลือกตามสไตล์การพัก id คือรหัสรูปเริ่มต้น f คือตัวกรองที่เปิดเมื่อกด */
+export const styles = [
+  { id: "style-sea", title: "ติดทะเล", sub: "พัทยา ภูเก็ต หัวหิน บางแสน", f: "beach" },
+  { id: "style-pool", title: "มีสระว่ายน้ำ", sub: "พัทยา กรุงเทพฯ ภูเก็ต หัวหิน เชียงใหม่", f: "pool" },
+  { id: "style-family", title: "เหมาะกับครอบครัว", sub: "ที่พัก 3 แห่งในพัทยา", f: "family" },
+  { id: "style-pet", title: "รับสัตว์เลี้ยง", sub: "พัทยา กรุงเทพฯ เชียงใหม่ ภูเก็ต", f: "pets" },
+];
 
 export const defaultContent: Content = {
   home: {

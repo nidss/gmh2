@@ -1,6 +1,7 @@
 "use client";
 
 import type { StaticImageData } from "next/image";
+import logo from "@/assets/brand/logo.svg";
 import hero from "@/assets/photos/hero.webp";
 import styleFamily from "@/assets/photos/style-family.webp";
 import stylePet from "@/assets/photos/style-pet.webp";
@@ -13,13 +14,14 @@ import { cities, countries, popularCities, setPlaces, type City, type Country } 
 import { photos } from "./photos";
 import { hotelReviews, setReviews } from "./reviews";
 import { createStore } from "./store";
+import { findUpload } from "./uploads";
 
 // ค่าที่ผู้ดูแลแก้ เก็บเฉพาะกลุ่มที่ต่างจากค่าเริ่มต้นใน localStorage ของเบราว์เซอร์นั้น
 // มี server แล้วให้เปลี่ยน siteStore เป็นการเรียก API ส่วนอื่นใช้ต่อได้
 
-export type PhotoItem = { id: string; name: string; group: "ที่พัก" | "เมือง" | "หน้าเว็บ"; src: StaticImageData };
+export type PhotoItem = { id: string; name: string; group: "ที่พัก" | "เมือง" | "หน้าเว็บ" | "อัปโหลด"; src: StaticImageData };
 
-/** คลังรูป อ้างด้วย id เพราะชื่อไฟล์จริงเปลี่ยนทุกครั้งที่ build */
+/** รูปที่มากับเว็บ อ้างด้วย id เพราะชื่อไฟล์จริงเปลี่ยนทุกครั้งที่ build */
 export const library: PhotoItem[] = [
   ...Object.entries(photos).map(([id, src]): PhotoItem => {
     const own = defaultHotels.find((h) => h.photo === src);
@@ -28,12 +30,16 @@ export const library: PhotoItem[] = [
   }),
   ...cities.map((c): PhotoItem => ({ id: `city-${c.id}`, src: c.photo, group: "เมือง", name: c.name })),
   { id: "hero", src: hero, group: "หน้าเว็บ", name: "รูปใหญ่หน้าแรก" },
+  { id: "logo", src: logo, group: "หน้าเว็บ", name: "โลโก้" },
   { id: "style-sea", src: styleSea, group: "หน้าเว็บ", name: "สไตล์ติดทะเล" },
   { id: "style-pool", src: stylePool, group: "หน้าเว็บ", name: "สไตล์สระว่ายน้ำ" },
   { id: "style-family", src: styleFamily, group: "หน้าเว็บ", name: "สไตล์ครอบครัว" },
   { id: "style-pet", src: stylePet, group: "หน้าเว็บ", name: "สไตล์สัตว์เลี้ยง" },
 ];
-export const photoOf = (id: string) => (library.find((p) => p.id === id) ?? library[0]).src;
+// รูปที่อัปโหลดใช้เวลาโหลดครู่หนึ่ง ระหว่างนั้นเว้นว่าง ไม่เอารูปอื่นมาแทน
+const blank: StaticImageData = { src: "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==", width: 4, height: 3 };
+/** หารูปจากรหัส ทั้งรูปที่มากับเว็บและรูปที่อัปโหลด (up-…) */
+export const photoOf = (id: string) => (library.find((p) => p.id === id) ?? findUpload(id))?.src ?? blank;
 const idOf = (src: StaticImageData) => library.find((p) => p.src === src)!.id;
 
 export type HotelData = Omit<Hotel, "photo" | "gallery" | "featured"> & { photo: string; gallery: { photo: string; alt: string; category: string }[]; on: boolean };
@@ -112,7 +118,9 @@ let applied = "";
 let version = 0;
 /** ใส่ค่าที่แก้ลงในข้อมูลกลางที่หน้าเว็บอ่าน คืนเลขรุ่นที่เปลี่ยนทุกครั้งที่ค่าเปลี่ยน */
 export function applySite(o: Partial<Site>, direct: DirectSource) {
-  const text = JSON.stringify(o) + direct.key;
+  const values = JSON.stringify(o) + direct.key;
+  // รูปที่อัปโหลดโหลดเสร็จทีหลัง ต้องวาดใหม่เมื่อรูปที่ใช้อยู่พร้อม
+  const text = values + [...new Set(values.match(/up-\w+/g))].filter(findUpload);
   if (text === applied) return version;
   applied = text;
   const s = site.merge(o);

@@ -1,15 +1,11 @@
 "use client";
 
 import { ArrowLeftRight, ArrowRight, CalendarDays, ChevronDown, ChevronRight, ExternalLink, MapPin, Search, UsersRound } from "lucide-react";
-import Image, { type StaticImageData } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType, type ReactNode } from "react";
-import styleFamily from "@/assets/photos/style-family.webp";
-import stylePet from "@/assets/photos/style-pet.webp";
-import stylePool from "@/assets/photos/style-pool.webp";
-import styleSea from "@/assets/photos/style-sea.webp";
-import { content, sectionTitle, type SectionId } from "@/lib/content";
+import { content, sectionTitle, styles, type SectionId } from "@/lib/content";
 import { amenityNames, baht, bestPerProvider, dropPercent, getHotel, hotelHref, hotels, minPrice, providerIds, type Hotel } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { getCity, placeText, popularCities, type City } from "@/lib/places";
@@ -241,13 +237,6 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
   );
 }
 
-const styles: { title: string; sub: string; photo: StaticImageData; f: string }[] = [
-  { title: "ติดทะเล", sub: "พัทยา ภูเก็ต หัวหิน บางแสน", photo: styleSea, f: "beach" },
-  { title: "มีสระว่ายน้ำ", sub: "พัทยา กรุงเทพฯ ภูเก็ต หัวหิน เชียงใหม่", photo: stylePool, f: "pool" },
-  { title: "เหมาะกับครอบครัว", sub: "ที่พัก 3 แห่งในพัทยา", photo: styleFamily, f: "family" },
-  { title: "รับสัตว์เลี้ยง", sub: "พัทยา กรุงเทพฯ เชียงใหม่ ภูเก็ต", photo: stylePet, f: "pets" },
-];
-
 function Styles() {
   return (
     <section className="flex flex-col gap-5 pt-[72px]">
@@ -255,7 +244,7 @@ function Styles() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {styles.map((s) => (
           <Link key={s.f} href={`/th/hotels?city=pattaya&f=${s.f}`} className={`${card} flex h-28 items-center gap-4 rounded-2xl p-[11px] transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.08)]`}>
-            <Image src={s.photo} alt="" className="size-[88px] shrink-0 rounded-[10px] object-cover" />
+            <Image src={photoOf(content.home.styles?.[s.id] ?? s.id)} alt="" className="size-[88px] shrink-0 rounded-[10px] object-cover" />
             <span>
               <span className="block text-[17px]/[26px] font-semibold">{s.title}</span>
               <span className="block text-[14px]/[22px] text-muted">{s.sub}</span>

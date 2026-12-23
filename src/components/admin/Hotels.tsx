@@ -10,7 +10,7 @@ import { addLog } from "@/lib/office";
 import { allReviews, site, type HotelData } from "@/lib/settings";
 import { ProviderLogo } from "../Brand";
 import { Checkbox, Stars, toast } from "../ui";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, PhotoPicker, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, usePages, useEditable } from "./ui";
+import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, UploadErrors, UploadInput, useDraft, usePages, useEditable, useUpload } from "./ui";
 
 const HotelMap = dynamic(() => import("../HotelMap"), { ssr: false });
 const low = (h: HotelData) => (h.offers.length ? Math.min(...h.offers.map((o) => o.price)) : 0);
@@ -145,24 +145,39 @@ function Info({ h, set, all }: Part) {
 }
 
 const categories = ["ภายนอกที่พัก", "ตัวอย่างห้องพัก", "ห้องน้ำ", "ล็อบบี้", "สระว่ายน้ำ", "อาหารและเครื่องดื่ม", "สปาและฟิตเนส", "สถานที่ใกล้เคียง"];
+type Shot = HotelData["gallery"][number];
 
 export function Photos({ h, set }: Pick<Part, "h" | "set">) {
-  const [adding, setAdding] = useState(false);
-  const change = (i: number, patch: Partial<HotelData["gallery"][number]>) => set({ gallery: h.gallery.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
+  const of = (c: string) => h.gallery.filter((g) => g.category === c);
+  // เก็บรวมเป็นรายการเดียวเรียงตามหมวด หน้าเว็บจึงโชว์ลำดับเดียวกับหน้านี้
+  const put = (c: string, list: Shot[]) => set({ gallery: categories.flatMap((x) => (x === c ? list : of(x))) });
+  const first = categories.flatMap(of)[0];
   return (
-    <Card title={`รูปในหน้าที่พัก (${h.gallery.length})`} about="รูปแรกคือรูปใหญ่ คำบรรยายช่วยคนที่ใช้โปรแกรมอ่านหน้าจอ" action={<EditButton onClick={() => setAdding(true)}><Plus size={17} />เพิ่มรูป</EditButton>} flush>
-      <ul className="border-t border-line">
-        {h.gallery.map((g, i) => (
-          <li key={i} className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-3.5 last:border-0">
-            <Thumb id={g.photo} className="h-[72px] w-[108px]" />
-            <Input aria-label={`คำบรรยายรูปที่ ${i + 1}`} value={g.alt} onChange={(e) => change(i, { alt: e.target.value })} className="flex-1 basis-[240px]" />
-            <Select aria-label={`หมวดของรูปที่ ${i + 1}`} value={g.category} onChange={(e) => change(i, { category: e.target.value })} options={categories.map((c) => [c, c])} className="w-[200px]!" />
-            <span className="flex"><Mover list={h.gallery} at={i} name={`รูปที่ ${i + 1}`} onChange={(gallery) => set({ gallery })} /><RemoveButton name={`รูปที่ ${i + 1}`} disabled={h.gallery.length === 1} onClick={() => set({ gallery: h.gallery.filter((_, k) => k !== i) })} /></span>
-          </li>
-        ))}
-      </ul>
-      {adding && <PhotoPicker onClose={() => setAdding(false)} onPick={(photo) => { set({ gallery: [...h.gallery, { photo, alt: h.name, category: categories[0] }] }); setAdding(false); }} />}
-    </Card>
+    <>
+      <p className="text-[14px]/[22px] text-muted">รวม {h.gallery.length} รูป รูปแรกสุดเป็นรูปใหญ่ในหน้าที่พัก หมวดที่ไม่มีรูปจะไม่แสดงบนหน้าเว็บ คำบรรยายช่วยคนที่ใช้โปรแกรมอ่านหน้าจอ</p>
+      {categories.map((c) => <PhotoSection key={c} name={c} hotel={h.name} list={of(c)} first={first} last={h.gallery.length === 1} onChange={(list) => put(c, list)} />)}
+    </>
+  );
+}
+
+function PhotoSection({ name, hotel, list, first, last, onChange }: { name: string; hotel: string; list: Shot[]; first?: Shot; /** ทั้งที่พักเหลือรูปเดียว ลบไม่ได้ */ last: boolean; onChange: (list: Shot[]) => void }) {
+  const up = useUpload((ids) => onChange([...list, ...ids.map((photo) => ({ photo, alt: `${name} ${hotel}`, category: name }))]), true);
+  return (
+    <div {...up.drop} className={`rounded-2xl ${up.over ? "ring-2 ring-primary" : ""}`}>
+      <Card title={<>{name}<span className="text-[14px] font-normal text-muted">{list.length ? `${list.length} รูป` : "ยังไม่มีรูป"}</span></>}>
+        <ul aria-label={`รูปหมวด${name}`} className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+          <li className="flex"><UploadInput box up={up} label="อัปโหลดรูป" name={`อัปโหลดรูป ${name}`} className="min-h-[136px] flex-1" /></li>
+          {list.map((g, i) => (
+            <li key={i} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line p-2">
+              <span className="relative block"><Thumb id={g.photo} className="aspect-[4/3] w-full" />{g === first && <span className="absolute top-2 left-2"><Badge tone="info">รูปใหญ่</Badge></span>}</span>
+              <Input aria-label={`คำบรรยาย${name} รูปที่ ${i + 1}`} value={g.alt} onChange={(e) => onChange(list.map((x, k) => (k === i ? { ...x, alt: e.target.value } : x)))} className="h-10! text-[14px]!" />
+              <span className="flex justify-between"><Mover row list={list} at={i} name={`${name} รูปที่ ${i + 1}`} onChange={onChange} /><RemoveButton name={`${name} รูปที่ ${i + 1}`} disabled={last} onClick={() => onChange(list.filter((_, k) => k !== i))} /></span>
+            </li>
+          ))}
+        </ul>
+        <UploadErrors up={up} />
+      </Card>
+    </div>
   );
 }
 
@@ -236,7 +251,7 @@ export function HotelNew() {
   const router = useRouter();
   const all = site.merge(site.store.use());
   const open = all.cities.filter((c) => c.on);
-  const [v, setV] = useState({ name: "", city: open[0]?.id ?? "", stars: "4", address: "", photo: "hotel5" });
+  const [v, setV] = useState({ name: "", city: open[0]?.id ?? "", stars: "4", address: "", photo: "" });
   const [prices, setPrices] = useState(() => all.providers.filter((p) => p.on).map((p) => ({ provider: p.id, name: p.name, room: "Deluxe Room", price: "" })));
   const priced = prices.filter((p) => Number(p.price) > 0);
   const [tried, setTried] = useState(false);
@@ -244,7 +259,7 @@ export function HotelNew() {
   const setPrice = (i: number, patch: Partial<(typeof prices)[number]>) => setPrices(prices.map((p, k) => (k === i ? { ...p, ...patch } : p)));
   const create = () => {
     setTried(true);
-    if (!v.name.trim()) return;
+    if (!v.name.trim() || !v.photo) return;
     const id = `new-${Date.now().toString(36)}`;
     const near = all.hotels.find((h) => h.city === v.city)?.position ?? { lat: 13.7563, lng: 100.5018 };
     const hotel: HotelData = {
@@ -280,7 +295,7 @@ export function HotelNew() {
             </ul>
           </Card>
         </div>
-        <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={v.photo} onChange={(photo) => setV({ ...v, photo })} /></Card>
+        <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={v.photo} error={tried && !v.photo ? "อัปโหลดรูปหลักก่อน" : undefined} onChange={(photo) => setV({ ...v, photo })} /></Card>
       </div>
       <div className="flex gap-2.5">
         <EditButton kind="primary" onClick={create}>สร้างที่พัก</EditButton>

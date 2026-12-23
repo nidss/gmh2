@@ -7,8 +7,11 @@ import cn from "@/assets/flags/cn.svg";
 import th from "@/assets/flags/th.svg";
 import us from "@/assets/flags/us.svg";
 import { baht, safeLink } from "@/lib/data";
+import { styles } from "@/lib/content";
+import { direct } from "@/lib/direct";
 import { office } from "@/lib/office";
 import { library, photoOf, site, type HotelData, type LegalData, type PhotoItem } from "@/lib/settings";
+import { useUploads } from "@/lib/uploads";
 import { contactLogos } from "../Footer";
 import { Badge, Card, confirm, EditButton, Empty, Field, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
 
@@ -26,7 +29,7 @@ export function HomePage() {
           <div className="flex flex-col gap-4">
             <Field label="หัวข้อใหญ่"><Input value={home.title} onChange={(e) => set({ title: e.target.value })} /></Field>
             <Field label="ข้อความใต้หัวข้อ"><Input value={home.sub} onChange={(e) => set({ sub: e.target.value })} /></Field>
-            <PhotoField label="รูปพื้นหลัง" start="หน้าเว็บ" id={home.photo} onChange={(photo) => set({ photo })} />
+            <PhotoField label="รูปพื้นหลัง" id={home.photo} onChange={(photo) => set({ photo })} />
           </div>
           <div>
             <p className="pb-1.5 text-[14px]/[22px] font-medium">ตัวอย่าง</p>
@@ -36,6 +39,11 @@ export function HomePage() {
               <div className="absolute inset-x-6 top-1/2 -translate-y-1/2"><p className="text-[25px]/[36px] font-bold">{home.title}</p><p className="mt-1 text-[14px]/[22px]">{home.sub}</p></div>
             </div>
           </div>
+        </div>
+      </Card>
+      <Card title="รูปในส่วนเลือกตามสไตล์การพัก">
+        <div className="grid gap-5 md:grid-cols-2">
+          {styles.map((s) => <PhotoField key={s.id} label={s.title} id={home.styles?.[s.id] ?? s.id} onChange={(photo) => set({ styles: { ...home.styles, [s.id]: photo } })} />)}
         </div>
       </Card>
       <Card title="ส่วนต่าง ๆ ในหน้า" about="เรียงจากบนลงล่างตามหน้าเว็บ" flush>
@@ -297,27 +305,32 @@ export function Media() {
   const [group, setGroup] = useState("");
   const [open, setOpen] = useState<PhotoItem | null>(null);
   const s = site.merge(site.store.use());
+  const { deals } = direct.merge(direct.store.use());
+  const all: PhotoItem[] = [...library, ...useUploads().map((u): PhotoItem => ({ ...u, group: "อัปโหลด" }))];
   const uses = (id: string) => [
     ...s.hotels.filter((h) => h.photo === id || h.gallery.some((g) => g.photo === id)).map((h): [string, string] => [h.name, `/th/admin/hotels/edit?id=${h.id}&tab=photos`]),
     ...s.cities.filter((c) => c.photo === id).map((c): [string, string] => [`เมือง ${c.name}`, `/th/admin/cities/edit?id=${c.id}`]),
     ...(s.home.photo === id ? [["หน้าแรก", "/th/admin/home"] as [string, string]] : []),
-    ...(id.startsWith("style-") ? [["เลือกตามสไตล์การพัก", "/th/admin/home"] as [string, string]] : []),
+    ...styles.filter((x) => (s.home.styles?.[x.id] ?? x.id) === id).map((x): [string, string] => [`เลือกตามสไตล์: ${x.title}`, "/th/admin/home"]),
+    ...((s.general.logo ?? "logo") === id ? [["โลโก้", "/th/admin/general"] as [string, string]] : []),
+    ...deals.flatMap((d) => d.rooms.filter((r) => r.photo === id).map((r): [string, string] => [`ห้อง ${r.name} · ${s.hotels.find((h) => h.id === d.id)?.name ?? d.id}`, `/th/admin/direct/edit?id=${d.id}`])),
   ];
-  const groups = ["ที่พัก", "เมือง", "หน้าเว็บ"];
-  const { rows, pager } = usePages(library.filter((p) => !group || p.group === group), 20);
+  const groups = ["ที่พัก", "เมือง", "หน้าเว็บ", "อัปโหลด"];
+  const { rows, pager } = usePages(all.filter((p) => !group || p.group === group), 20);
   return (
-    <Page title="คลังรูป" about={`${library.length} รูป`} actions={<EditButton disabled title="ยังไม่เปิดให้อัปโหลด"><Plus size={17} />อัปโหลดรูป</EditButton>}>
+    <Page title="คลังรูป" about={`${all.length} รูป กดรูปเพื่อดูว่าใช้ที่ไหน แล้วไปอัปโหลดรูปใหม่ที่หน้านั้น`}>
       <Tabs label="หมวดรูป" items={[["", "ทั้งหมด"], ...groups.map((g): [string, string] => [g, g])]} value={group} onChange={setGroup} />
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
         {rows.map((p) => (
           <li key={p.id}>
             <button type="button" onClick={() => setOpen(p)} className="flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-white text-left hover:shadow-[0_8px_24px_rgba(16,52,68,.08)]">
-              <Image src={p.src} alt="" className="aspect-[4/3] w-full object-cover" />
+              <Image src={p.src} alt="" className={`aspect-[4/3] w-full ${p.id === "logo" ? "object-contain p-6" : "object-cover"}`} />
               <span className="w-full px-3.5 py-2.5"><span className="block truncate text-[14px]/[22px] font-medium">{p.name}</span><span className="text-[13px]/[20px] text-muted">{uses(p.id).length ? `ใช้อยู่ ${uses(p.id).length} ที่` : "ยังไม่ได้ใช้"}</span></span>
             </button>
           </li>
         ))}
       </ul>
+      {!rows.length && <Card><Empty>ยังไม่มีรูปที่อัปโหลด</Empty></Card>}
       {pager}
       {open && (
         <Modal title={open.name} onClose={() => setOpen(null)}>

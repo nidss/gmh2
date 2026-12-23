@@ -5,10 +5,12 @@ import { content } from "@/lib/content";
 import { bookingStore, direct, directOffers, liveDeal, setDirect } from "@/lib/direct";
 import { applySite, site } from "@/lib/settings";
 import { searchStore } from "@/lib/store";
+import { useUploads } from "@/lib/uploads";
 import { Logo } from "./Brand";
 
 /** ใส่ค่าที่ตั้งจากหลังบ้านก่อนวาดหน้าเว็บ ค่าเปลี่ยนเมื่อไร key เปลี่ยน ทุกส่วนจึงวาดใหม่จากค่าล่าสุด */
 export function SiteProvider({ children }: { children: ReactNode }) {
+  useUploads();
   const over = direct.store.use();
   // วันเข้าพักและการจองเปลี่ยนแค่ราคา ไม่ต้องวาดทั้งหน้าใหม่ จึงไม่อยู่ใน key
   setDirect({ deals: direct.merge(over).deals, list: bookingStore.use() ?? [], search: searchStore.use() });
