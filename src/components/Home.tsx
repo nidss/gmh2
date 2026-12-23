@@ -180,7 +180,7 @@ function Recommended() {
   const s = searchStore.use();
   const { nights, rooms, units } = stay(s);
   const [desc, setDesc] = useState(false);
-  const list = ["hotel-3", "hotel-2", "hotel-1"].map((id) => getHotel(id)!).sort((a, b) => (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));
+  const list = ["hotel-3", "hotel-4", "hotel-2", "hotel-1"].map((id) => getHotel(id)!).sort((a, b) => (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));
   const low = Math.min(...list.map(minPrice));
   return (
     <section className="pt-[72px]">
@@ -195,7 +195,7 @@ function Recommended() {
           เรียงตาม <b className="font-semibold text-ink">{desc ? "ราคาสูงสุด" : "ราคาต่ำสุด"}</b><ChevronDown size={16} className="text-ink" />
         </button>
       </div>
-      <div className="grid gap-[27.3px] md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {list.map((h) => <HotelCard key={h.id} hotel={h} units={units} stayText={`${nights} คืน ${rooms} ห้อง`} />)}
       </div>
       <div className="flex justify-end pt-6 pb-1.5"><More href="/th/hotels?city=pattaya">ดูที่พักทั้งหมด</More></div>
@@ -203,21 +203,21 @@ function Recommended() {
   );
 }
 
-/** การ์ดแบบย่อ: โชว์เฉพาะราคาต่ำสุด ราคาของทุกเว็บดูต่อได้ในหน้าที่พัก */
+/** การ์ดแบบย่อ: โชว์เฉพาะราคาต่ำสุด ราคาของทุกเว็บดูต่อได้ในหน้าที่พัก ถ้าการ์ดแคบ ปุ่มจะลงไปอยู่ใต้ราคาเต็มความกว้าง */
 function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number; stayText: string }) {
   const offers = bestPerProvider(h.offers);
   const best = offers[0];
   const drop = dropPercent(h);
   return (
-    <article className={`${card} relative flex flex-col overflow-hidden rounded-[19px]`}>
+    <article className={`${card} @container relative flex flex-col overflow-hidden rounded-[19px]`}>
       <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
       {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
-      <div className="flex flex-col gap-1.5 px-5 pt-4 pb-4">
+      <div className="flex flex-col gap-1.5 px-4 pt-4 pb-4">
         <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
         <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา<span className="ml-1.5 flex"><Stars n={h.stars} /></span></p>
       </div>
-      <div className="mx-5 mt-auto flex items-end justify-between gap-3 border-t border-line pt-4 pb-5">
+      <div className="mx-4 mt-auto flex flex-col justify-between gap-x-3 gap-y-3.5 border-t border-line pt-4 pb-4 @min-[288px]:flex-row @min-[288px]:items-end">
         <div>
           <p className="flex items-center gap-2 text-[13px]/[20px] text-muted">ถูกสุดจาก<ProviderLogo id={best.provider} size={22} /></p>
           <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
@@ -226,7 +226,7 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
           </p>
           <p className="mt-1 text-[13px]/[20px] text-muted">รวมภาษี {stayText}</p>
         </div>
-        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-4 text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
+        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-3.5 text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
       </div>
     </article>
   );
