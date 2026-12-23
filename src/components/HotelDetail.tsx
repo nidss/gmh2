@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { amenityNames, baht, bestPerProvider, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
+import { getCity, placeCrumbs } from "@/lib/places";
 import { addRecent, draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
 import { Gallery } from "./Gallery";
@@ -34,12 +35,20 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
   const best = bestPerProvider(hotel.offers);
   const reviews = hotelReviews[hotel.id];
   const full = hotel.gallery.length > 1;
+  const city = getCity(hotel.city)!;
+  const inCity = hotels.filter((h) => h.city === hotel.city);
+  // เมืองที่มีที่พักเดียวไม่มีที่ใกล้เคียงให้โชว์ จึงแนะนำที่อื่นโดยเริ่มจากประเทศเดียวกัน
+  const alone = inCity.length === 1;
+  const same = (h: Hotel) => Number(getCity(h.city)!.country === city.country);
+  const nearby = (alone ? hotels.filter((h) => same(h) || h.featured).sort((a, b) => same(b) - same(a)) : inCity).filter((h) => h.id !== hotel.id).slice(0, 4);
+  const nearbyTitle = alone ? "ที่พักอื่นที่น่าสนใจ" : "ที่พักใกล้เคียง";
+  const moreHref = alone ? "/th/hotels?all=1" : `/th/hotels?city=${city.id}`;
 
   useEffect(() => {
     addRecent(hotel.id);
     // เข้าหน้าที่พักโดยตรงยังไม่มีเมืองในช่องค้นหา ให้ใส่เมืองของที่พักนี้
-    if (!draftStore.get().city) draftStore.set((d) => ({ ...d, city: "pattaya" }));
-  }, [hotel.id]);
+    if (!draftStore.get().city) draftStore.set((d) => ({ ...d, city: hotel.city }));
+  }, [hotel.id, hotel.city]);
 
   const share = async () => {
     const data = { title: hotel.name, url: location.href };
@@ -64,7 +73,14 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         </div>
 
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-2">
-          <Crumbs items={[{ label: "หน้าแรก", href: "/th" }, { label: "ไทย", href: "/th/hotels?country=th" }, { label: "ชลบุรี", href: "/th/hotels?city=pattaya" }, { label: "พัทยา", href: "/th/hotels?city=pattaya" }, { label: hotel.name }]} />
+          <Crumbs
+            items={[
+              { label: "หน้าแรก", href: "/th" },
+              ...placeCrumbs(city),
+              { label: city.name, href: `/th/hotels?city=${city.id}` },
+              { label: hotel.name },
+            ]}
+          />
           <div className="ml-auto flex gap-2.5">
             <button type="button" onClick={share} className="flex h-11 items-center gap-[7px] rounded-3xl bg-soft px-3 text-[15px] font-semibold hover:bg-tint">
               <Share2 size={18} />แชร์
@@ -99,7 +115,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         <Gallery photos={hotel.gallery} full={full} />
 
         <nav aria-label="ส่วนต่าง ๆ ของหน้า" className="no-scrollbar mt-3 flex h-[52px] gap-7 overflow-x-auto border-b border-line text-[15px]/[23px] font-medium whitespace-nowrap text-muted">
-          <SectionLinks />
+          <SectionLinks nearby={nearbyTitle} />
         </nav>
 
         <section id="prices" aria-labelledby="prices-title" className={`${card} mt-6 scroll-mt-5 rounded-[20px]`}>
@@ -176,19 +192,19 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
               </dl>
             </section>
           )}
-          <Link href="/th/hotels?city=pattaya" className={`${card} flex h-[52px] items-center justify-between rounded-[14px] px-5 text-[15px]/[23px] font-semibold text-link hover:bg-soft`}>
-            ดูที่พักทั้งหมด {hotels.length} แห่งในพัทยา<ChevronRight size={17} />
+          <Link href={moreHref} className={`${card} flex h-[52px] items-center justify-between rounded-[14px] px-5 text-[15px]/[23px] font-semibold text-link hover:bg-soft`}>
+            {alone ? "ดูที่พักทั้งหมด" : `ดูที่พักทั้งหมด ${inCity.length} แห่งใน${city.name}`}<ChevronRight size={17} />
           </Link>
         </aside>
       </div>
 
       <section id="nearby" className="wrap flex scroll-mt-6 flex-col gap-[18px] pt-14 pb-[72px]">
         <div className="flex items-center justify-between gap-4">
-          <h2 className={h2}>ที่พักใกล้เคียงในพัทยา</h2>
-          <Link href="/th/hotels?city=pattaya" className={`flex items-center gap-1 text-[14px]/[22px] whitespace-nowrap ${link}`}>ดูทั้งหมด<ChevronRight size={16} /></Link>
+          <h2 className={h2}>{nearbyTitle}{!alone && `ใน${city.name}`}</h2>
+          <Link href={moreHref} className={`flex items-center gap-1 text-[14px]/[22px] whitespace-nowrap ${link}`}>ดูทั้งหมด<ChevronRight size={16} /></Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {hotels.filter((h) => h.id !== hotel.id).map((h) => (
+          {nearby.map((h) => (
             <Link key={h.id} href={`/th/hotels/${h.id}`} className={`${card} group overflow-hidden rounded-2xl transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.1)]`}>
               <Image src={h.photo} alt={h.name} className="h-[190px] w-full object-cover" />
               <div className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
@@ -212,8 +228,8 @@ function IconBox({ Icon }: { Icon: typeof Building2 }) {
   return <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-tint text-link"><Icon size={19} /></span>;
 }
 
-function SectionLinks() {
-  const items = [["prices", "ราคา"], ["overview", "ภาพรวม"], ["location", "ที่ตั้ง"], ["amenities", "สิ่งอำนวยความสะดวก"], ["reviews", "รีวิว"], ["trend", "เทรนด์ราคา"], ["nearby", "ที่พักใกล้เคียง"]];
+function SectionLinks({ nearby }: { nearby: string }) {
+  const items = [["prices", "ราคา"], ["overview", "ภาพรวม"], ["location", "ที่ตั้ง"], ["amenities", "สิ่งอำนวยความสะดวก"], ["reviews", "รีวิว"], ["trend", "เทรนด์ราคา"], ["nearby", nearby]];
   const [active, setActive] = useState("prices");
   return items.map(([id, label]) => (
     <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined} className={`relative flex items-center ${active === id ? "font-semibold text-link" : "hover:text-link"}`}>

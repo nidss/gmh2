@@ -4,11 +4,12 @@ import { ArrowUpRight, ChevronDown, ChevronRight, MapPin, Star } from "lucide-re
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { amenityNames, areaNames, baht, bestPerProvider, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
-import { getCity, getCountry } from "@/lib/places";
+import { countryName, getCity, getCountry, placeCrumbs, placeText } from "@/lib/places";
 import { hotelReviews } from "@/lib/reviews";
 import { draftStore, searchStore, stay } from "@/lib/store";
+import { pickCountry, useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CountryPage, Destinations } from "./Destinations";
 import { Conditions, OfferLink } from "./HotelDetail";
@@ -30,13 +31,17 @@ function hotelFits(h: Hotel, f: Filter[]) {
   if (places.length && !places.some((x) => (x === "central-mall" ? h.nearCentral : x === `area:${h.area}`))) return false;
   return f.every((x) => !(x in amenityNames) || h.amenities.includes(x as Amenity));
 }
-const countOf = (f: Filter) => hotels.filter((h) => hotelFits(h, [f])).length;
-
 export function Results() {
   const params = useSearchParams();
   const cityId = params.get("city");
   const preset = params.get("f") ?? "";
   const city = getCity(cityId);
+  // ?all=1 คือที่พักทุกประเทศ โดยประเทศของผู้ใช้ขึ้นก่อน
+  const all = !city && params.has("all");
+  const visitor = useVisitorCountry();
+  const scope = city ? hotels.filter((h) => h.city === city.id) : hotels;
+  const local = (h: Hotel) => all && getCity(h.city)!.country === visitor;
+  const countOf = (f: Filter) => scope.filter((h) => hotelFits(h, [f])).length;
   const { nights, rooms, units } = stay(searchStore.use());
   const [filters, setFilters] = useState<Filter[]>(preset ? preset.split(",") : []);
   const [low, setLow] = useState("");
@@ -54,14 +59,16 @@ export function Results() {
   const flip = (f: Filter) => setFilters((l) => (l.includes(f) ? l.filter((x) => x !== f) : [...l, f]));
   const reset = () => { setFilters([]); setLow(""); setHigh(""); setStars(0); };
 
-  const rows = hotels
+  const rows = scope
     .filter((h) => hotelFits(h, filters) && h.stars >= stars)
     .map((h) => ({ hotel: h, offers: bestPerProvider(h.offers.filter((o) => offerFits(o, filters))) }))
     .filter(({ offers }) => {
       const p = offers.length ? offers[0].price * units : NaN;
       return offers.length > 0 && (!low || p >= Number(low)) && (!high || p <= Number(high));
     })
-    .sort((a, b) => (sort === "stars" ? b.hotel.stars - a.hotel.stars : (a.offers[0].price - b.offers[0].price) * (sort === "high" ? -1 : 1)));
+    .sort((a, b) => Number(local(b.hotel)) - Number(local(a.hotel)) || (sort === "stars" ? b.hotel.stars - a.hotel.stars : (a.offers[0].price - b.offers[0].price) * (sort === "high" ? -1 : 1)));
+  const near = rows.filter((r) => local(r.hotel));
+  const groups = near.length ? [{ title: `ที่พักใน${countryName(visitor)}`, rows: near }, { title: "ที่พักในประเทศอื่น", rows: rows.slice(near.length) }] : [{ title: "", rows }];
 
   const option = (f: Filter, label: ReactNode, count?: number) => (
     <div key={f} className="flex min-h-[35px] items-center justify-between text-[14px]/[22px]">
@@ -71,7 +78,7 @@ export function Results() {
   );
   const input = "h-[43px] w-full min-w-0 rounded-[10px] border border-line px-2 text-[13px] outline-none focus:border-primary";
 
-  if (!city) {
+  if (!city && !all) {
     const country = getCountry(params.get("country"));
     return (
       <main className="wrap pt-3 pb-[60px]">
@@ -84,21 +91,31 @@ export function Results() {
   return (
     <main className="wrap pt-3 pb-[60px]">
       <SearchBar />
-      <Crumbs gap={10} className="pt-[21px] pb-3" items={[{ label: getCountry(city.country)!.name, href: `/th/hotels?country=${city.country}` }, ...(city.province && city.province !== city.name ? [{ label: city.province, href: `/th/hotels?country=${city.country}` }] : []), { label: city.name }]} />
-      {city.id !== "pattaya" ? (
+      <Crumbs gap={10} className="pt-[21px] pb-3" items={city ? [...placeCrumbs(city), { label: city.name }] : [{ label: "หน้าแรก", href: "/th" }, { label: "ที่พักทั้งหมด" }]} />
+      {city && !scope.length ? (
         <div className="py-10">
           <h1 className="text-[28px]/[37px] font-bold">{city.name}</h1>
-          <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ข้อมูลตัวอย่างในเวอร์ชันนี้มีรายการที่พักเฉพาะพัทยา</p>
-          <Link href="/th/hotels?city=pattaya" className={`${btn} mt-5 h-11 rounded-[11px] px-[18px] text-[14px]`}>ดูที่พักในพัทยา</Link>
+          <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ข้อมูลตัวอย่างในเวอร์ชันนี้ยังไม่มีรายการที่พักของเมืองนี้</p>
+          <Link href="/th/hotels?all=1" className={`${btn} mt-5 h-11 rounded-[11px] px-[18px] text-[14px]`}>ดูที่พักทั้งหมด</Link>
         </div>
       ) : (
         <>
           <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
             <div>
-              <h1 className="text-[28px]/[37px] font-bold">{city.name}</h1>
-              <p className="text-[15px]/[25px] text-muted" aria-live="polite">{rows.length} ที่พัก · ราคารวม {stayText} รวมภาษีและค่าธรรมเนียม · ตัวอย่างจากทั้งหมด {city.count.toLocaleString("en-US")} ที่พัก</p>
+              <h1 className="text-[28px]/[37px] font-bold">{city ? city.name : "ที่พักทั้งหมด"}</h1>
+              <p className="text-[15px]/[25px] text-muted" aria-live="polite">{rows.length} ที่พัก · ราคารวม {stayText} รวมภาษีและค่าธรรมเนียม{city && ` · ตัวอย่างจากทั้งหมด ${city.count.toLocaleString("en-US")} ที่พัก`}</p>
             </div>
-            <div className="flex gap-2.5 pb-1.5">
+            <div className="flex flex-wrap gap-2.5 pb-1.5">
+              {all && (
+                <label className="relative flex items-center">
+                  <span className="sr-only">แสดงที่พักในประเทศนี้ก่อน</span>
+                  <MapPin size={16} className="pointer-events-none absolute left-3 text-link" />
+                  <select value={visitor} onChange={(e) => pickCountry(e.target.value)} className="h-11 appearance-none rounded-[10px] border border-line bg-white pr-8 pl-8 text-[14px] font-medium">
+                    {[...new Set([visitor, ...hotels.map((h) => getCity(h.city)!.country)])].map((id) => <option key={id} value={id}>{countryName(id)}</option>)}
+                  </select>
+                  <ChevronDown size={15} className="pointer-events-none absolute right-3 text-muted" />
+                </label>
+              )}
               <button type="button" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} className="h-11 rounded-[10px] border border-line px-3 text-[14px] font-medium lg:hidden">ตัวกรอง{filters.length ? ` (${filters.length})` : ""}</button>
               <label className="relative flex items-center">
                 <span className="sr-only">เรียงตาม</span>
@@ -126,13 +143,13 @@ export function Results() {
                   </div>
                   <p className="mt-[17px] text-[13px]/[19.5px] text-muted">ตัวเลขแสดงจำนวนที่พักก่อนกรองราคาและเงื่อนไขห้องพัก</p>
                 </Group>
-                <Group title="ย่านและสถานที่ใกล้เคียง">
+                {city?.id === "pattaya" && <Group title="ย่านและสถานที่ใกล้เคียง">
                   {(Object.keys(areaNames) as Area[]).map((a) => option(`area:${a}`, areaNames[a], countOf(`area:${a}`)))}
                   {option("central-mall", <span>เซ็นทรัล พัทยา<span className="block text-[13px]/[20px] text-muted">ในรัศมี 1.5 กม.</span></span>, countOf("central-mall"))}
-                </Group>
+                </Group>}
                 <Group title="ตัวกรองยอดนิยม">{popular.map(([f, l]) => option(f, l, f in amenityNames ? countOf(f) : undefined))}</Group>
                 <Group title="ที่พักริมทะเล">{option("beach", amenityNames.beach, countOf("beach"))}</Group>
-                <Group title="ประเภทที่พัก">{option("hotel", "โรงแรม", hotels.length)}</Group>
+                <Group title="ประเภทที่พัก">{option("hotel", "โรงแรม", scope.length)}</Group>
                 <Group title="สิ่งอำนวยความสะดวก">{amenityOrder.map((a) => option(a, amenityNames[a], countOf(a)))}</Group>
                 <Group title="ระดับดาว">
                   <div className="mt-2 grid grid-cols-3 gap-[7px]">
@@ -145,7 +162,13 @@ export function Results() {
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col gap-4">
-              {rows.map(({ hotel, offers }) => <Row key={hotel.id} hotel={hotel} offers={offers} units={units} stayText={stayText} />)}
+              {all && !near.length && rows.length > 0 && <p className="text-[15px]/[24px] text-muted">ยังไม่มีที่พักตัวอย่างใน{countryName(visitor)}{rows.length < scope.length && "ที่ตรงกับตัวกรอง"} แสดงที่พักในประเทศอื่นแทน</p>}
+              {groups.map((g) => g.rows.length > 0 && (
+                <Fragment key={g.title}>
+                  {g.title && <h2 className="text-[20px]/[30px] font-bold not-first:pt-4">{g.title}</h2>}
+                  {g.rows.map(({ hotel, offers }) => <Row key={hotel.id} hotel={hotel} offers={offers} units={units} stayText={stayText} place={city ? city.name : placeText(hotel.city)} />)}
+                </Fragment>
+              ))}
               {!rows.length && (
                 <div className={`${card} flex flex-col items-center gap-3 rounded-2xl px-6 py-16 text-center`}>
                   <p className="font-bold">ไม่มีที่พักที่ตรงกับตัวกรอง</p>
@@ -169,7 +192,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ hotel: h, offers, units, stayText }: { hotel: Hotel; offers: Offer[]; units: number; stayText: string }) {
+function Row({ hotel: h, offers, units, stayText, place }: { hotel: Hotel; offers: Offer[]; units: number; stayText: string; place: string }) {
   const [open, setOpen] = useState(false);
   const [best, ...others] = offers;
   const shown = open ? others : others.slice(0, 2);
@@ -184,10 +207,10 @@ function Row({ hotel: h, offers, units, stayText }: { hotel: Hotel; offers: Offe
       <div className="flex min-w-0 flex-1 flex-col px-1 md:px-[18px] md:pt-[7px] md:pb-[11px]">
         {/* แต่ละคำเป็น inline-block ชื่อจึงขึ้นบรรทัดใหม่ตรงช่องว่าง ไม่ตัดกลางคำ */}
         <div className="flex flex-wrap items-center gap-x-2.5">
-          <h2 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name.split(" ").map((word) => <span key={word}><span className="inline-block">{word}</span> </span>)}</Link></h2>
+          <h3 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name.split(" ").map((word) => <span key={word}><span className="inline-block">{word}</span> </span>)}</Link></h3>
           <Stars n={h.stars} />
         </div>
-        <p className="mt-[5px] flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={14} />พัทยา</p>
+        <p className="mt-[5px] flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={14} />{place}</p>
         {reviews ? <ReviewSummary data={reviews} href={`${href}#reviews`} className="mt-2.5" /> : <p className="mt-2.5 text-[14px]/[22px] text-muted">ยังไม่มีรีวิว</p>}
         <p className="mt-2.5 max-w-[262px] text-[14px]/[22.4px] text-muted">{h.highlights.map((a, i) => <span key={a}><span className="whitespace-nowrap">{amenityNames[a]}{i < h.highlights.length - 1 && " ·"}</span> </span>)}</p>
         <Link href={href} className={`mt-auto flex items-center gap-1 pt-3 text-[14px]/[22px] ${link}`}>ดูรายละเอียด<ChevronRight size={15} /></Link>

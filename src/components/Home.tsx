@@ -10,10 +10,11 @@ import styleFamily from "@/assets/photos/style-family.webp";
 import stylePet from "@/assets/photos/style-pet.webp";
 import stylePool from "@/assets/photos/style-pool.webp";
 import styleSea from "@/assets/photos/style-sea.webp";
-import { baht, bestPerProvider, dropPercent, getHotel, minPrice, providerIds, type Hotel } from "@/lib/data";
+import { baht, bestPerProvider, dropPercent, getHotel, hotels, minPrice, providerIds, type Hotel } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
-import { getCity, popularCities, type City } from "@/lib/places";
+import { getCity, placeText, popularCities, type City } from "@/lib/places";
 import { commitSearch, defaultSearch, draftStore, guestText, historyStore, recentStore, searchStore, stay, type Search as SearchValue } from "@/lib/store";
+import { useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";
 import { btn, card, Checkbox, link, SaveButton, Stars } from "./ui";
@@ -178,20 +179,20 @@ export function CityCards({ cities }: { cities: City[] }) {
 }
 
 function Recommended() {
-  const s = searchStore.use();
-  const { nights, rooms, units } = stay(s);
+  const { nights, rooms, units } = stay(searchStore.use());
+  const country = useVisitorCountry();
   const [desc, setDesc] = useState(false);
-  const list = ["hotel-3", "hotel-4", "hotel-2", "hotel-1"].map((id) => getHotel(id)!).sort((a, b) => (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));
-  const low = Math.min(...list.map(minPrice));
+  // ที่พักในประเทศของผู้ใช้ขึ้นก่อน ไม่ครบ 4 แห่งค่อยเติมจากประเทศอื่น
+  const local = (h: Hotel) => Number(getCity(h.city)!.country === country);
+  const list = hotels
+    .filter((h) => h.featured)
+    .sort((a, b) => local(b) - local(a))
+    .slice(0, 4)
+    .sort((a, b) => local(b) - local(a) || (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));
   return (
     <section className="pt-[72px]">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pb-[17px]">
-        <div>
-          <h2 className="text-[26px]/[38px] font-bold md:text-[30px]/[39.6px]">ที่พักแนะนำในพัทยา</h2>
-          <p className="text-[15px]/[25px] text-muted">
-            <span className="text-link">เริ่มที่ <b className="text-[16.5px]">{baht(low * units)}</b></span> · {formatRange(s.checkIn, s.checkOut, { dash: "–" })} · รวม {nights} คืน {rooms} ห้อง · เทียบจาก 4 เว็บ
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-[17px]">
+        <h2 className="text-[26px]/[38px] font-bold md:text-[30px]/[39.6px]">ที่พักแนะนำ</h2>
         <button type="button" onClick={() => setDesc(!desc)} className="flex items-center gap-1.5 text-[15px]/[24px] text-muted">
           เรียงตาม <b className="font-semibold text-ink">{desc ? "ราคาสูงสุด" : "ราคาต่ำสุด"}</b><ChevronDown size={16} className="text-ink" />
         </button>
@@ -199,7 +200,7 @@ function Recommended() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {list.map((h) => <HotelCard key={h.id} hotel={h} units={units} stayText={`${nights} คืน ${rooms} ห้อง`} />)}
       </div>
-      <div className="flex justify-end pt-6 pb-1.5"><More href="/th/hotels?city=pattaya">ดูที่พักทั้งหมด</More></div>
+      <div className="flex justify-end pt-6 pb-1.5"><More href="/th/hotels?all=1">ดูที่พักทั้งหมด</More></div>
     </section>
   );
 }
@@ -219,7 +220,7 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
           <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
           <Stars n={h.stars} />
         </div>
-        <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />พัทยา</p>
+        <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />{placeText(h.city)}</p>
       </div>
       <div className="mx-4 mt-auto flex flex-col justify-between gap-x-3 gap-y-3.5 border-t border-line pt-4 pb-4 @min-[288px]:flex-row @min-[288px]:items-end">
         <div>

@@ -18,8 +18,54 @@ const EN = "Anonymous";
 
 export const scoreLabel = (n: number) => (n >= 9 ? "ยอดเยี่ยม" : n >= 8 ? "ดีมาก" : n >= 7 ? "ดี" : "พอใช้");
 
+// ข้อความกลางที่ไม่อ้างถึงสิ่งอำนวยความสะดวก ใช้กับที่พักตัวอย่างนอกพัทยา [ส่วนต่างจากคะแนนรวม, ข้อความ]
+const pool: [number, string][] = [
+  [0.4, "ทำเลดีมาก เดินไปไหนก็สะดวก ห้องสะอาดตรงตามรูป"],
+  [0.2, "Great location and a very comfortable bed. Check-in took five minutes."],
+  [-0.4, "ห้องเล็กกว่าที่คิด แต่จัดของได้ลงตัว พนักงานช่วยเหลือดี"],
+  [0.6, "พักสามคืน ห้องเงียบ หลับสบาย คราวหน้าจะกลับมาอีก"],
+  [0, "Clean room and friendly staff. Good value for this part of town."],
+  [-3, "Our room was not ready until an hour after check-in time, and nobody told us why."],
+  [0.3, "พนักงานยิ้มแย้ม แนะนำร้านอาหารแถวนั้นให้ด้วย"],
+  [-0.8, "ผนังบางไปหน่อย ได้ยินเสียงห้องข้าง ๆ แต่อย่างอื่นโอเค"],
+  [0.5, "Spotless, quiet and easy to find. We would happily stay again."],
+  [0.1, "ฝากกระเป๋าก่อนเช็กอินได้ สะดวกมากสำหรับคนที่มาถึงเช้า"],
+  [0.4, "ห้องตกแต่งสวย น้ำแรง ผ้าเช็ดตัวเปลี่ยนให้ทุกวัน"],
+  [-0.2, "Comfortable stay overall. The lift is slow in the morning."],
+];
+const months = ["พ.ย.", "ต.ค.", "ก.ย.", "ส.ค.", "ก.ค.", "มิ.ย.", "พ.ค.", "เม.ย.", "มี.ค.", "ก.พ."];
+const near = (n: number) => Math.min(10, Math.round(n * 10) / 10);
+
+function sample(score: number, total: number, start: number): HotelReviews {
+  const agoda = Math.round(total * 0.48);
+  const booking = Math.round(total * 0.33);
+  const part = (r: number) => Math.round(total * r);
+  return {
+    score,
+    total,
+    bySource: { agoda, booking, trip: total - agoda - booking },
+    bars: [["ความสะอาด", near(score + 0.2)], ["อาหาร", near(score - 0.4)], ["สิ่งอำนวยความสะดวก", near(score - 0.2)], ["ทำเล", near(score + 0.4)], ["ห้องพัก", near(score - 0.1)], ["บริการ", near(score + 0.1)]],
+    travellers: [["คู่รัก", part(0.36)], ["ครอบครัว", part(0.27)], ["กลุ่มเพื่อน", part(0.16)], ["เดินทางคนเดียว", part(0.14)]],
+    list: months.map((m, i) => {
+      const [gap, text] = pool[(start + i) % pool.length];
+      const en = /^[A-Z]/.test(text);
+      return { score: near(score + gap), author: en ? EN : TH, when: `${m} 2026`, source: (["agoda", "booking", "trip"] as const)[(start + i) % 3], text, ...(en && { lang: "en" as const }) };
+    }),
+  };
+}
+
 /** ที่พักที่ไม่มีในนี้คือยังไม่มีรีวิว (จอมเทียน การ์เดน hotel-5 ตั้งใจเว้นไว้เพื่อดูหน้าตาแบบไม่มีรีวิว) */
 export const hotelReviews: Record<string, HotelReviews | undefined> = {
+  "hotel-6": sample(8.6, 1130, 0),
+  "hotel-7": sample(9.1, 1874, 3),
+  "hotel-8": sample(8.9, 412, 6),
+  "hotel-9": sample(8.4, 2036, 9),
+  "hotel-10": sample(8.7, 1518, 1),
+  "hotel-11": sample(8.3, 967, 4),
+  "hotel-12": sample(9.2, 2240, 7),
+  "hotel-13": sample(9.0, 1365, 10),
+  "hotel-14": sample(8.8, 1092, 2),
+  "hotel-15": sample(8.5, 1647, 5),
   "hotel-1": {
     score: 9.2,
     total: 1284,

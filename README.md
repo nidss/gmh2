@@ -19,6 +19,7 @@ npm run dev
 | `/th` | หน้าแรก |
 | `/th/hotels` | จุดหมายยอดนิยม จุดหมายน่าสนใจ และประเทศ |
 | `/th/hotels?country=it` | เมืองในประเทศนั้น |
+| `/th/hotels?all=1` | ที่พักทุกประเทศ ประเทศของผู้ใช้ขึ้นก่อน |
 | `/th/hotels?city=pattaya` | ผลการค้นหา |
 | `/th/hotels/[id]` | รายละเอียดที่พัก (`hotel-1` ถึง `hotel-5`) |
 | `/th/redirect?hotel=…&offer=…` | กำลังพาไปเว็บจอง |
@@ -35,6 +36,11 @@ npm run dev
 
 push เข้า `main` แล้ว workflow `.github/workflows/pages.yml` จะ build และขึ้น GitHub Pages
 
+## ประเทศของผู้ใช้
+
+`src/lib/visitor.ts` ส่งคำขอไป api.country.is เพื่อแปลง IP เป็นประเทศ แล้วจำไว้ 1 วันใน localStorage ถ้าถามไม่ได้จะเดาจากเขตเวลา
+ใช้เรียงที่พักแนะนำในหน้าแรกและหน้าที่พักทั้งหมด ผู้ใช้เปลี่ยนประเทศเองได้ในหน้าที่พักทั้งหมด
+
 ## รูปภาพ
 
-รูปเมืองต่างประเทศใน `src/assets/photos/cities` มาจาก Unsplash (Unsplash License ใช้เชิงพาณิชย์ได้ ไม่บังคับให้เครดิต)
+รูปใน `src/assets/photos/cities` และ `src/assets/photos/hotels` มาจาก Unsplash (Unsplash License ใช้เชิงพาณิชย์ได้ ไม่บังคับให้เครดิต)

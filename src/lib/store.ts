@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { addDays, nightsBetween, todayIso } from "./dates";
 
 /** store เล็ก ๆ ที่จำค่าไว้ใน localStorage และให้ทุก component เห็นค่าเดียวกัน */
-function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v) => v) {
+export function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v) => v) {
   let value = initial;
   let loaded = false;
   const listeners = new Set<() => void>();

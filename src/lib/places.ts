@@ -128,3 +128,20 @@ export const countries: Country[] = [
   { id: "sg", name: "สิงคโปร์", count: 1480 },
 ];
 export const getCountry = (id: string | null | undefined) => countries.find((c) => c.id === id);
+
+/** ชื่อประเทศภาษาไทย ใช้ได้แม้ประเทศนั้นไม่อยู่ในรายการ */
+export const countryName = (id: string) => getCountry(id)?.name ?? new Intl.DisplayNames(["th"], { type: "region" }).of(id.toUpperCase()) ?? id;
+
+/** "โตเกียว · ญี่ปุ่น" หรือชื่อเดียวถ้าเมืองกับประเทศชื่อเดียวกัน */
+export function placeText(cityId: string) {
+  const city = getCity(cityId)!;
+  const country = getCountry(city.country)!.name;
+  return city.name === country ? country : `${city.name} · ${country}`;
+}
+
+/** ประเทศ > จังหวัด > เมือง สำหรับ breadcrumb โดยไม่ซ้ำชื่อเดียวกัน เช่น สิงคโปร์ */
+export function placeCrumbs(city: City) {
+  const country = getCountry(city.country)!.name;
+  const href = `/th/hotels?country=${city.country}`;
+  return [country, city.province].filter((label) => label && label !== city.name).map((label) => ({ label: label!, href }));
+}
