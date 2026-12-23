@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { scoreLabel, type HotelReviews, type ReviewSource } from "@/lib/reviews";
 import { ProviderLogo } from "./Brand";
@@ -9,6 +10,19 @@ import { card } from "./ui";
 const sources: ReviewSource[] = ["agoda", "booking", "trip"];
 const PER_PAGE = 10;
 const num = (n: number) => n.toLocaleString("en-US");
+
+/** คะแนน คำสรุป และจำนวนรีวิว กดแล้วไปที่ section รีวิว */
+export function ReviewSummary({ data, href, className = "" }: { data: HotelReviews; href: string; className?: string }) {
+  return (
+    <Link href={href} className={`group flex w-fit items-center gap-2 ${className}`}>
+      <span className="grid size-8 shrink-0 place-items-center rounded-[9px] bg-success text-[14px] font-bold text-white">{data.score.toFixed(1)}</span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 whitespace-nowrap">
+        <span className="text-[15px]/[23px] font-semibold group-hover:text-link">{scoreLabel(data.score)}</span>
+        <span className="text-[14px]/[22px] text-muted">{num(data.total)} รีวิว</span>
+      </span>
+    </Link>
+  );
+}
 
 export function Reviews({ data: sum }: { data: HotelReviews }) {
   const [source, setSource] = useState<ReviewSource | null>(null);

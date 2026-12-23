@@ -12,11 +12,11 @@ import { Gallery } from "./Gallery";
 import { LocationCard } from "./LocationCard";
 import { PriceSearch } from "./HotelSearch";
 import { PriceTrend } from "./PriceTrend";
-import { Reviews } from "./Reviews";
+import { Reviews, ReviewSummary } from "./Reviews";
 import { SearchBar } from "./SearchBar";
 import { SearchGhost, useSearchMorph } from "./SearchMorph";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars, toast } from "./ui";
-import { hotelReviews, scoreLabel } from "@/lib/reviews";
+import { hotelReviews } from "@/lib/reviews";
 
 const h2 = "text-[24px]/[34px] font-bold tracking-[-0.3px]";
 
@@ -78,13 +78,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
             <h1 className="text-[28px]/[38px] font-bold tracking-[-0.6px] md:text-[34px]/[45px]">{hotel.name}</h1>
             <div className="flex flex-wrap items-center gap-3">
               <Stars n={hotel.stars} />
-              {reviews && (
-                <a href="#reviews" className="flex items-center gap-2">
-                  <span className="grid size-8 place-items-center rounded-[9px] bg-success text-[14px] font-bold text-white">{reviews.score.toFixed(1)}</span>
-                  <span className="text-[15px]/[23px] font-semibold">{scoreLabel(reviews.score)}</span>
-                  <span className="text-[14px]/[22px] text-muted">{reviews.total.toLocaleString("en-US")} รีวิว</span>
-                </a>
-              )}
+              {reviews && <ReviewSummary data={reviews} href="#reviews" />}
             </div>
             <p className="flex flex-wrap items-center gap-x-[7px] text-[15px]/[24px]">
               <MapPin size={17} className="text-muted" />{hotel.address}

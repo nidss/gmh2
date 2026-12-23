@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { amenityNames, areaNames, baht, bestPerProvider, getCity, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
+import { hotelReviews } from "@/lib/reviews";
 import { draftStore, searchStore, stay } from "@/lib/store";
 import { ProviderLogo } from "./Brand";
 import { CityCards } from "./Home";
 import { Conditions, OfferLink } from "./HotelDetail";
+import { ReviewSummary } from "./Reviews";
 import { SearchBar } from "./SearchBar";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars } from "./ui";
 
@@ -170,23 +172,23 @@ function Row({ hotel: h, offers, units, stayText }: { hotel: Hotel; offers: Offe
   const [best, ...others] = offers;
   const shown = open ? others : others.slice(0, 2);
   const href = `/th/hotels/${h.id}`;
+  const reviews = hotelReviews[h.id];
   return (
     <article className={`${card} relative flex flex-col gap-4 rounded-2xl p-3 md:flex-row md:gap-0 md:pr-[21px]`}>
-      <Link href={href} tabIndex={-1} aria-hidden className="relative h-[200px] shrink-0 overflow-hidden rounded-[11px] md:h-auto md:w-[200px] xl:w-[246.5px]">
+      <Link href={href} tabIndex={-1} aria-hidden className="relative h-[200px] shrink-0 overflow-hidden rounded-[11px] md:h-auto md:w-[160px] xl:w-[246.5px]">
         <Image src={h.photo} alt="" className="absolute inset-0 size-full object-cover" />
       </Link>
       <SaveButton id={h.id} name={h.name} className="absolute top-[21px] left-[21px] size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
-      <div className="flex flex-1 flex-col px-1 md:px-[18px] md:pt-[7px] md:pb-[11px]">
-        <h2 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name}</Link></h2>
+      <div className="flex min-w-0 flex-1 flex-col px-1 md:px-[18px] md:pt-[7px] md:pb-[11px]">
+        {/* แต่ละคำเป็น inline-block ชื่อจึงขึ้นบรรทัดใหม่ตรงช่องว่าง ไม่ตัดกลางคำ */}
+        <h2 className="text-[20px]/[28px] font-bold"><Link href={href} className="hover:text-link">{h.name.split(" ").map((word) => <span key={word}><span className="inline-block">{word}</span> </span>)}</Link></h2>
         <p className="mt-[5px] flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={14} />พัทยา<span className="ml-1 flex"><Stars n={h.stars} /></span></p>
-        <p className="mt-[7px] max-w-[262px] text-[14px]/[22.4px] text-muted">{h.highlights.map((a, i) => <span key={a}><span className="whitespace-nowrap">{amenityNames[a]}{i < h.highlights.length - 1 && " ·"}</span> </span>)}</p>
+        {reviews ? <ReviewSummary data={reviews} href={`${href}#reviews`} className="mt-2.5" /> : <p className="mt-2.5 text-[14px]/[22px] text-muted">ยังไม่มีรีวิว</p>}
+        <p className="mt-2.5 max-w-[262px] text-[14px]/[22.4px] text-muted">{h.highlights.map((a, i) => <span key={a}><span className="whitespace-nowrap">{amenityNames[a]}{i < h.highlights.length - 1 && " ·"}</span> </span>)}</p>
         <Link href={href} className={`mt-auto flex items-center gap-1 pt-3 text-[14px]/[22px] ${link}`}>ดูรายละเอียด<ChevronRight size={15} /></Link>
       </div>
-      <div className="border-line max-md:border-t max-md:pt-3 md:w-[330px] md:border-l md:pl-[19px] xl:w-[380px]">
-        <div className="flex items-center justify-between pt-1.5">
-          <ProviderLogo id={best.provider} size={25} />
-          <span className="text-[13px] font-medium text-muted">ต่ำสุดจาก {bestPerProvider(h.offers).length} เว็บ</span>
-        </div>
+      <div className="border-line max-md:border-t max-md:pt-3 md:w-[330px] md:shrink-0 md:border-l md:pl-[19px] xl:w-[380px]">
+        <div className="flex pt-1.5"><ProviderLogo id={best.provider} size={25} /></div>
         <Conditions offer={best} withRoom className="mt-0.5 text-[13px]/[18.9px]" />
         <div className="mt-[9px] flex items-center justify-between pb-[15px]">
           <div>
