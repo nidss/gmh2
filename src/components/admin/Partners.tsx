@@ -10,7 +10,7 @@ import { site, type ProviderData } from "@/lib/settings";
 import { defaultSearch } from "@/lib/store";
 import { card, toast } from "../ui";
 import { ClickChart } from "./Start";
-import { Badge, Card, Cell, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, Row, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable } from "./ui";
+import { Badge, Card, Cell, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, Row, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -20,13 +20,14 @@ export function ProviderList() {
   const { hotels } = site.merge(site.store.use());
   const { providers } = d.value;
   const on = providers.filter((p) => p.on).length;
+  const { rows, pager, from } = usePages(providers, 10);
   return (
     <Page title="เว็บจอง" preview="/th#how" about="เว็บที่ปิดจะไม่มีราคาบนหน้าเว็บ ลำดับในตารางคือลำดับโลโก้ในหน้าแรก" actions={<ResetButton draft={d} />}>
       <Card flush className="overflow-hidden">
         <Table min={780} head={["ลำดับ", "เว็บจอง", "รหัส affiliate", "ที่พักที่มีราคา", "เปิดใช้", <span key="a" className="sr-only">จัดการ</span>]}>
-          {providers.map((p, i) => (
+          {rows.map((p, i) => (
             <Row key={p.id} className="md:h-[68px]">
-              <Cell at={6} span={3} line label="ลำดับ" className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={providers} at={i} name={p.name} onChange={(next) => d.set({ providers: next })} /></span></Cell>
+              <Cell at={6} span={3} line label="ลำดับ" className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{from + i + 1}</span><Mover list={providers} at={from + i} name={p.name} onChange={(next) => d.set({ providers: next })} /></span></Cell>
               <Cell at={1} span={2}><span className="flex items-center gap-4"><LogoBox id={p.id} /><TextLink href={`/th/admin/providers/edit?id=${p.id}`}>{p.name}</TextLink></span></Cell>
               <Cell at={3} label="รหัส affiliate">{p.affiliate ? <span className="font-medium">{p.affiliate}</span> : <Badge tone="warn">ยังไม่ใส่</Badge>}</Cell>
               <Cell at={4} label="ที่พักที่มีราคา">{hotels.filter((h) => h.offers.some((o) => o.provider === p.id)).length} แห่ง</Cell>
@@ -35,6 +36,7 @@ export function ProviderList() {
             </Row>
           ))}
         </Table>
+        {pager}
       </Card>
       {on === 1 && <p className="text-[14px]/[22px] text-muted">ต้องเปิดไว้อย่างน้อย 1 เว็บ ไม่งั้นหน้าเว็บจะไม่มีราคาให้แสดง</p>}
       <SaveBar draft={d} />

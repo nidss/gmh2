@@ -22,7 +22,7 @@ export function Members() {
   const { members } = d.value;
   const [text, setText] = useState("");
   const [via, setVia] = useState("");
-  const { rows, pager } = usePages(members.filter((m) => `${m.name} ${m.email}`.includes(text.trim().toLowerCase()) && (!via || m.via === via)), 10);
+  const { rows, pager } = usePages(members.filter((m) => `${m.name} ${m.email}`.includes(text.trim().toLowerCase()) && (!via || m.via === via)), 10, { filter: `${via} ${text}` });
   return (
     <Page title="สมาชิก" actions={<ResetButton draft={d} />}>
       <Card flush>
@@ -51,13 +51,14 @@ export function AdminList() {
   const router = useRouter();
   const d = useDraft(office, ["admins"], "แก้รายชื่อผู้ดูแล");
   const { admins } = d.value;
+  const { rows, pager } = usePages(admins, 10);
   const owners = admins.filter((a) => a.role === "owner").length;
   const change = (id: string, patch: Partial<Admin>) => d.set({ admins: admins.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
   return (
     <Page title="ผู้ดูแล" actions={<><ResetButton draft={d} /><EditButton kind="primary" onClick={() => router.push("/th/admin/admins/invite")}><Plus size={17} />เชิญผู้ดูแล</EditButton></>}>
       <Card flush className="overflow-hidden">
         <Table min={780} head={["ผู้ดูแล", "บทบาท", "สถานะ", "ใช้งานล่าสุด", <span key="a" className="sr-only">จัดการ</span>]}>
-          {admins.map((a) => {
+          {rows.map((a) => {
             const last = a.role === "owner" && owners === 1;
             return (
               <Row key={a.id}>
@@ -70,6 +71,7 @@ export function AdminList() {
             );
           })}
         </Table>
+        {pager}
       </Card>
       <p className="text-[14px]/[22px] text-muted">ต้องมีเจ้าของอย่างน้อย 1 คนเสมอ</p>
       <SaveBar draft={d} />
@@ -232,7 +234,7 @@ export function LoginSettings() {
 export function LogPage() {
   const own = logStore.use();
   const [area, setArea] = useState("");
-  const { rows, pager } = usePages([...own, ...samplelog].filter((l) => !area || l.area === area), 12);
+  const { rows, pager } = usePages([...own, ...samplelog].filter((l) => !area || l.area === area), 12, { filter: area });
   return (
     <Page title="ประวัติการแก้ไข" about="เก็บ 100 รายการล่าสุดของเบราว์เซอร์นี้">
       <Card flush>

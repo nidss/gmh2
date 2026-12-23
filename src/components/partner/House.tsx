@@ -48,7 +48,7 @@ export function Income({ deal }: { deal: Deal }) {
     <Page title="รายรับ" preview="" about={`โอนเข้า ${deal.bank.bank || "บัญชีที่ยังไม่ได้ตั้ง"} ${deal.bank.number} · ${payoutNames[deal.payout]}`}>
       <Tiles items={[["รอโอน", baht(sumNet(due), 0), due.length ? `รอบถัดไป ${formatDate(nextPayout(deal))}` : "ไม่มียอดรอโอน"], ["ยังไม่เช็กเอาต์", baht(sumNet(coming), 0), `${coming.length} การจอง`], ["โอนแล้ว", baht(sumNet(paid), 0), `${paid.length} การจอง`]]} />
       <Tabs label="กลุ่มรายรับ" items={[["due", "รอโอน"], ["coming", "ยังไม่เช็กเอาต์"], ["paid", "โอนแล้ว"]]} value={tab} onChange={setTab} />
-      <Card flush className="overflow-hidden">{shown.length ? <IncomeTable list={shown} url={(b) => `/th/partner/bookings/view?id=${b}`} /> : <Empty>ยังไม่มีรายการในกลุ่มนี้</Empty>}</Card>
+      <Card flush className="overflow-hidden">{shown.length ? <IncomeTable key={tab} list={shown} url={(b) => `/th/partner/bookings/view?id=${b}`} /> : <Empty>ยังไม่มีรายการในกลุ่มนี้</Empty>}</Card>
     </Page>
   );
 }

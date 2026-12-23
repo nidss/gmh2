@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Menu, Search, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Menu, Search, Trash2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type DragEvent, type ReactNode } from "react";
@@ -175,20 +175,50 @@ export function Cell({ at, span = 1, label, end = false, line = false, className
   );
 }
 
-export function usePages<T>(list: T[], size: number) {
+/** เลขหน้าที่โชว์ เกิน 7 หน้าเหลือหน้าแรก หน้าสุดท้าย และหน้ารอบหน้าปัจจุบัน 0 = จุดไข่ปลา */
+function pageNumbers(page: number, last: number) {
+  const all = Array.from({ length: last + 1 }, (_, i) => i + 1);
+  if (last < 7) return all;
+  const near = all.filter((n) => n === 1 || n === last + 1 || Math.abs(n - 1 - page) < 2 || (page < 3 && n < 5) || (page > last - 3 && n > last - 3));
+  return near.flatMap((n, i) => (i && n - near[i - 1] > 1 ? [0, n] : [n]));
+}
+
+/** แบ่งหน้ารายการ filter = ตัวกรองที่ใช้อยู่ เปลี่ยนเมื่อไรกลับไปหน้าแรก, auto = ซ่อนแถบเลขหน้าถ้ามีหน้าเดียว, from = ลำดับของแถวแรก */
+export function usePages<T>(list: T[], size: number, { filter = "", auto = false }: { filter?: string; auto?: boolean } = {}) {
   const [at, setAt] = useState(0);
+  const [seen, setSeen] = useState(filter);
+  if (seen !== filter) {
+    setSeen(filter);
+    setAt(0);
+  }
   const last = Math.max(0, Math.ceil(list.length / size) - 1);
   const page = Math.min(at, last);
-  const pager = last > 0 && (
-    <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[14px]/[22px] text-muted">
-      <span>{page * size + 1}–{Math.min(list.length, (page + 1) * size)} จาก {list.length}</span>
-      <span className="flex gap-2">
-        <button type="button" disabled={page === 0} onClick={() => setAt(page - 1)} className={button.plain}>ก่อนหน้า</button>
-        <button type="button" disabled={page === last} onClick={() => setAt(page + 1)} className={button.plain}>ถัดไป</button>
-      </span>
-    </div>
+  const from = page * size;
+  const go = (to: number, bar: Element | null) => {
+    setAt(to);
+    // หน้าใหม่เริ่มอ่านจากแถวแรก ไม่ใช่ท้ายตาราง 84 = แถบบนกับระยะห่าง
+    const top = bar?.parentElement?.getBoundingClientRect().top ?? 0;
+    if (top < 68) window.scrollBy({ top: top - 84 });
+  };
+  const step = (label: string, to: number, Icon: typeof ArrowLeft, before: boolean) => (
+    <button type="button" aria-label={label} disabled={to < 0 || to > last} onClick={(e) => go(to, e.currentTarget.closest("nav"))} className={`${button.plain} max-md:w-10 max-md:px-0`}>
+      {before && <Icon size={16} />}<span className="max-md:hidden">{label}</span>{!before && <Icon size={16} />}
+    </button>
   );
-  return { rows: list.slice(page * size, (page + 1) * size), pager };
+  const pager = list.length > 0 && !(auto && last === 0) && (
+    <nav aria-label="แบ่งหน้า" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-[14px]/[22px] text-muted">
+      <span role="status">{from + 1}–{Math.min(list.length, from + size)} จาก {list.length}</span>
+      <span className="flex items-center gap-1.5">
+        {step("ก่อนหน้า", page - 1, ChevronLeft, true)}
+        <span className="min-w-12 text-center md:hidden">{page + 1} / {last + 1}</span>
+        {pageNumbers(page, last).map((n, i) => (n ? (
+          <button key={n} type="button" aria-label={`หน้า ${n}`} aria-current={n === page + 1 ? "page" : undefined} onClick={(e) => go(n - 1, e.currentTarget.closest("nav"))} className={`grid h-10 min-w-10 place-items-center rounded-[10px] px-2 font-semibold max-md:hidden ${n === page + 1 ? "bg-tint text-link" : "text-ink hover:bg-soft"}`}>{n}</button>
+        ) : <span key={`gap${i}`} className="px-1 max-md:hidden">…</span>))}
+        {step("ถัดไป", page + 1, ChevronRight, false)}
+      </span>
+    </nav>
+  );
+  return { rows: list.slice(from, from + size), pager, from, toEnd: () => setAt(Infinity), toStart: () => setAt(0) };
 }
 
 const iconButton = "grid size-9 shrink-0 place-items-center rounded-[9px] text-muted hover:bg-soft hover:text-link disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-muted";

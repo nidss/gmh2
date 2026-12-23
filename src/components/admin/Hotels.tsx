@@ -30,7 +30,7 @@ export function HotelList() {
   const [state, setState] = useState("");
   const cityName = (id: string) => cities.find((c) => c.id === id)?.name ?? "ไม่มีเมืองนี้แล้ว";
   const found = hotels.filter((h) => `${h.name} ${cityName(h.city)}`.toLowerCase().includes(text.trim().toLowerCase()) && (!city || h.city === city) && (!state || h.on === (state === "on")));
-  const { rows, pager } = usePages(found, 10);
+  const { rows, pager } = usePages(found, 10, { filter: `${city} ${state} ${text}` });
   const change = (id: string, patch: Partial<HotelData>) => d.set({ hotels: hotels.map((h) => (h.id === id ? { ...h, ...patch } : h)) });
   const remove = async (h: HotelData) => {
     if (await confirm({ title: "ลบที่พักนี้?", text: `${h.name} จะหายจากผลการค้นหาและหน้าแรกหลังกดบันทึก รูปในคลังยังอยู่ ถ้าแค่ไม่อยากให้แสดง ให้ปิดสวิตช์แสดงผลแทน`, action: "ลบที่พัก", danger: true })) d.set({ hotels: hotels.filter((x) => x.id !== h.id) });
@@ -185,7 +185,9 @@ function Offers({ h, set, all }: Part) {
   const change = (i: number, patch: Partial<Offer>) => set({ offers: h.offers.map((o, k) => (k === i ? { ...o, ...patch } : o)) });
   const ok = useEditable();
   const deal = direct.merge(direct.store.use()).deals.find((x) => x.id === h.id);
+  const { rows, pager, from, toEnd } = usePages(h.offers, 10, { auto: true });
   const add = () => {
+    toEnd();
     const provider = all.providers.find((p) => !h.offers.some((o) => o.provider === p.id))?.id ?? all.providers[0].id;
     set({ offers: [...h.offers, { id: `${provider}-${Date.now().toString(36)}`, provider, room: "Deluxe Room", breakfast: false, freeCancel: false, price: low(h) || 1000 }] });
   };
@@ -194,7 +196,7 @@ function Offers({ h, set, all }: Part) {
       <Card title="ข้อเสนอจากเว็บจอง" about="ราคาต่อ 1 คืน 1 ห้อง รวมภาษีและค่าธรรมเนียม" action={<EditButton onClick={add}><Plus size={17} />เพิ่มข้อเสนอ</EditButton>} flush>
         {h.offers.length ? (
           <Table min={820} head={["เว็บจอง", "ห้อง", "ราคา (บาท)", "อาหารเช้า", "ยกเลิกฟรี", <span key="a" className="sr-only">จัดการ</span>]}>
-            {h.offers.map((o, i) => (
+            {rows.map((o, k) => { const i = from + k; return (
               <Row key={o.id}>
                 <Cell at={1} span={2} className="md:w-[190px]"><Select aria-label={`เว็บจองของข้อเสนอที่ ${i + 1}`} value={o.provider} onChange={(e) => change(i, { provider: e.target.value as ProviderId })} options={all.providers.map((p) => [p.id, p.on ? p.name : `${p.name} (ปิดอยู่)`])} /></Cell>
                 <Cell at={3} span={3}><Input aria-label={`ห้องของข้อเสนอที่ ${i + 1}`} value={o.room} onChange={(e) => change(i, { room: e.target.value })} /></Cell>
@@ -203,9 +205,10 @@ function Offers({ h, set, all }: Part) {
                 <Cell at={6} label="ยกเลิกฟรี" className="max-md:self-start"><Checkbox label="ได้" disabled={!ok} checked={o.freeCancel} onChange={() => change(i, { freeCancel: !o.freeCancel })} /></Cell>
                 <Cell at={2} end><span className="flex justify-end"><RemoveButton name={`ข้อเสนอที่ ${i + 1}`} onClick={() => set({ offers: h.offers.filter((_, k) => k !== i) })} /></span></Cell>
               </Row>
-            ))}
+            ); })}
           </Table>
         ) : <Empty>ยังไม่มีราคาจากเว็บจอง ที่พักจะแสดงบนหน้าเว็บเมื่อมีข้อเสนออย่างน้อย 1 รายการ หรือมีสัญญาที่เปิดขาย</Empty>}
+        {pager}
       </Card>
       <Card title="ราคาที่จองกับ Go More Hub" about="โรงแรมที่ทำสัญญากับเราตั้งราคาและห้องว่างเอง" action={<TextLink href={deal ? `/th/admin/direct/edit?id=${h.id}` : `/th/admin/direct/new?hotel=${h.id}`}>{deal ? "ดูสัญญา" : "เพิ่มสัญญา"}</TextLink>}>
         <p className="flex items-center gap-2.5 text-[15px]/[24px]">{deal ? <><Badge tone={dealNames[deal.status].tone}>{dealNames[deal.status].name}</Badge>{deal.rooms.filter((r) => r.on).length} ห้อง</> : "ที่พักนี้ยังไม่มีสัญญา"}</p>

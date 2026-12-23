@@ -76,6 +76,8 @@ export function Recommended() {
   const get = (id: string) => all.hotels.find((h) => h.id === id);
   const city = (h: HotelData) => all.cities.find((c) => c.id === h.city)?.name;
   const found = all.hotels.filter((h) => h.on && `${h.name} ${city(h)}`.includes(text.trim()));
+  const chosen = usePages(ids, 10, { filter: key, auto: true });
+  const more = usePages(found.filter((h) => !ids.includes(h.id)), 10, { filter: `${key} ${text}`, auto: true });
   const modes = [
     { auto: true, title: "เลือกให้ตามประเทศของผู้ใช้", text: "ที่พักในประเทศเดียวกับผู้ใช้ขึ้นก่อน ไม่ครบ 4 แห่งค่อยเติมจากประเทศอื่น" },
     { auto: false, title: "จัดเองทุกตำแหน่ง", text: "ทุกคนเห็นที่พักชุดเดียวกันตามลำดับที่จัดไว้" },
@@ -95,7 +97,8 @@ export function Recommended() {
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <Card title={r.auto ? `ที่พักที่ให้เลือกได้ (${ids.length})` : `ที่พักที่จัดไว้ (${ids.length})`} about={r.auto ? "หน้าแรกจะหยิบ 4 แห่งจากรายการนี้" : "แสดงทุกแห่งในรายการนี้ แถวละ 4"} flush>
           <ul className="border-t border-line">
-            {ids.map((id, i) => {
+            {chosen.rows.map((id, k) => {
+              const i = chosen.from + k;
               const h = get(id);
               return h && (
                 <li key={id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-0">
@@ -105,13 +108,15 @@ export function Recommended() {
               );
             })}
           </ul>
+          {chosen.pager}
         </Card>
         <Card title="เพิ่มที่พัก" flush>
           <div className="px-5 pb-3.5"><SearchInput label="ค้นหาชื่อที่พักหรือเมือง" value={text} onChange={setText} /></div>
           <ul className="border-t border-line">
-            {found.filter((h) => !ids.includes(h.id)).slice(0, 8).map((h) => <li key={h.id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-0">{line(h)}<EditButton aria-label={`เพิ่ม ${h.name}`} onClick={() => set({ [key]: [...ids, h.id] })}>เพิ่ม</EditButton></li>)}
-            {found.every((h) => ids.includes(h.id)) && <Empty>ไม่มีที่พักให้เพิ่มแล้ว</Empty>}
+            {more.rows.map((h) => <li key={h.id} className="flex items-center gap-3 border-b border-line px-5 py-2.5 last:border-0">{line(h)}<EditButton aria-label={`เพิ่ม ${h.name}`} onClick={() => set({ [key]: [...ids, h.id] })}>เพิ่ม</EditButton></li>)}
+            {!more.rows.length && <Empty>ไม่มีที่พักให้เพิ่มแล้ว</Empty>}
           </ul>
+          {more.pager}
         </Card>
       </div>
       <SaveBar draft={d} />
@@ -269,6 +274,7 @@ export function Languages() {
   const langs = useDraft(site, ["languages"], "แก้ภาษาที่เปิดใช้");
   const words = useDraft(office, ["words"], "แก้คำแปล");
   const list = words.value.words;
+  const { rows, pager } = usePages(list, 10);
   const done = (k: "en" | "zh") => list.filter((w) => w[k].trim()).length;
   // มีสองชุดค่าแต่แถบบันทึกเดียว บันทึกเฉพาะชุดที่แก้
   const both = { dirty: langs.dirty || words.dirty, save: () => { if (langs.dirty) langs.save(); if (words.dirty) words.save(); }, cancel: () => { langs.cancel(); words.cancel(); } };
@@ -288,13 +294,14 @@ export function Languages() {
       </div>
       <Card title="คำแปล" flush className="overflow-hidden">
         <Table min={760} head={["ไทย", "English", <span key="zh" lang="zh-Hans">简体中文</span>]}>
-          {list.map((w) => (
+          {rows.map((w) => (
             <Row key={w.id}>
               <Cell at={0} span={3} className="font-medium max-md:text-[15px] md:w-[28%]">{w.th}</Cell>
               {(["en", "zh"] as const).map((k, i) => <Cell key={k} at={i + 1} span={3} line label={k === "en" ? "English" : <span lang="zh-Hans">简体中文</span>}><Input aria-label={`${w.th} ภาษา${k === "en" ? "อังกฤษ" : "จีน"}`} lang={k === "en" ? "en" : "zh-Hans"} placeholder="ยังไม่แปล" value={w[k]} onChange={(e) => words.set({ words: list.map((x) => (x.id === w.id ? { ...x, [k]: e.target.value } : x)) })} className="h-10! max-md:max-w-[230px]" /></Cell>)}
             </Row>
           ))}
         </Table>
+        {pager}
       </Card>
       <SaveBar draft={both} />
     </Page>
@@ -316,7 +323,7 @@ export function Media() {
     ...deals.flatMap((d) => d.rooms.filter((r) => r.photo === id).map((r): [string, string] => [`ห้อง ${r.name} · ${s.hotels.find((h) => h.id === d.id)?.name ?? d.id}`, `/th/admin/direct/edit?id=${d.id}`])),
   ];
   const groups = ["ที่พัก", "เมือง", "หน้าเว็บ", "อัปโหลด"];
-  const { rows, pager } = usePages(all.filter((p) => !group || p.group === group), 20);
+  const { rows, pager } = usePages(all.filter((p) => !group || p.group === group), 20, { filter: group });
   return (
     <Page title="คลังรูป" about={`${all.length} รูป กดรูปเพื่อดูว่าใช้ที่ไหน แล้วไปอัปโหลดรูปใหม่ที่หน้านั้น`}>
       <Tabs label="หมวดรูป" items={[["", "ทั้งหมด"], ...groups.map((g): [string, string] => [g, g])]} value={group} onChange={setGroup} />

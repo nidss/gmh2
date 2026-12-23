@@ -81,7 +81,7 @@ export function BookingList({ side, hotel }: { side: Side; hotel?: string }) {
     .filter((b) => (!only || b.hotel === only) && `${b.id} ${b.guest.name} ${b.roomName}`.toLowerCase().includes(text.trim().toLowerCase()))
     // งานที่ต้องทำเรียงจากใกล้หมดเวลา ที่จบแล้วเรียงจากล่าสุด
     .sort((a, b) => (tab === "pending" ? a.answerBy - b.answerBy : ["past", "ended"].includes(tab) ? b.checkIn.localeCompare(a.checkIn) : a.checkIn.localeCompare(b.checkIn)));
-  const { rows, pager } = usePages(found, 10);
+  const { rows, pager } = usePages(found, 10, { filter: `${tab} ${only} ${text}` });
   return (
     <Page title="การจอง" preview="">
       <Tabs label="สถานะการจอง" items={groups.map(([id, label]) => [id, `${label} ${count(id)}`])} value={tab} onChange={(t) => window.history.replaceState(null, "", `?tab=${t}`)} />
@@ -207,21 +207,25 @@ export const Tiles = ({ items }: { items: [string, string, string?][] }) => (
 );
 
 export function IncomeTable({ list, url }: { list: Booking[]; url: (id: string) => string }) {
+  const { rows, pager } = usePages(list, 10);
   return (
-    <Table min={760} head={["การจอง", "เช็กเอาต์", "สถานะ", <span key="t" className="block text-right">ยอดจอง</span>, <span key="f" className="block text-right">ค่าคอมมิชชัน</span>, <span key="n" className="block text-right">โรงแรมได้รับ</span>]}>
-      {list.map((b) => {
-        const m = money(b);
-        return (
-          <Row key={b.id}>
-            <Cell at={1} span={2}><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}<span className="block md:hidden">เช็กเอาต์ {formatDate(b.checkOut)}</span></span></Cell>
-            <Cell at={6} className="whitespace-nowrap max-md:hidden">{formatDate(b.checkOut)}</Cell>
-            <Cell at={2} end className="max-md:self-start"><StatusBadge b={b} /></Cell>
-            <Cell at={3} label="ยอดจอง" className="md:text-right">{baht(m.base, 0)}</Cell>
-            <Cell at={4} label="ค่าคอมมิชชัน" className="whitespace-nowrap text-muted md:text-right">−{baht(m.fee, 0)} ({b.commission}%)</Cell>
-            <Cell at={5} end label="โรงแรมได้รับ" className="text-right font-semibold">{baht(m.net, 0)}</Cell>
-          </Row>
-        );
-      })}
-    </Table>
+    <>
+      <Table min={760} head={["การจอง", "เช็กเอาต์", "สถานะ", <span key="t" className="block text-right">ยอดจอง</span>, <span key="f" className="block text-right">ค่าคอมมิชชัน</span>, <span key="n" className="block text-right">โรงแรมได้รับ</span>]}>
+        {rows.map((b) => {
+          const m = money(b);
+          return (
+            <Row key={b.id}>
+              <Cell at={1} span={2}><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}<span className="block md:hidden">เช็กเอาต์ {formatDate(b.checkOut)}</span></span></Cell>
+              <Cell at={6} className="whitespace-nowrap max-md:hidden">{formatDate(b.checkOut)}</Cell>
+              <Cell at={2} end className="max-md:self-start"><StatusBadge b={b} /></Cell>
+              <Cell at={3} label="ยอดจอง" className="md:text-right">{baht(m.base, 0)}</Cell>
+              <Cell at={4} label="ค่าคอมมิชชัน" className="whitespace-nowrap text-muted md:text-right">−{baht(m.fee, 0)} ({b.commission}%)</Cell>
+              <Cell at={5} end label="โรงแรมได้รับ" className="text-right font-semibold">{baht(m.net, 0)}</Cell>
+            </Row>
+          );
+        })}
+      </Table>
+      {pager}
+    </>
   );
 }

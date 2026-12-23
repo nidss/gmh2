@@ -10,7 +10,7 @@ import { addLog } from "@/lib/office";
 import { site } from "@/lib/settings";
 import { toast } from "../ui";
 import { BookingDetail, BookingList, IncomeTable, sumNet, Tiles, useHotelName } from "./BookingDesk";
-import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, Input, Modal, Page, Row, SaveBar, SearchInput, Select, Table, TextArea, TextLink, Thumb, useDraft } from "./ui";
+import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, Input, Modal, Page, Row, SaveBar, SearchInput, Select, Table, TextArea, TextLink, Thumb, useDraft, usePages } from "./ui";
 
 // ฝั่งทีมงานของโรงแรมที่ดีลตรง: ทำสัญญา เชิญ ตรวจก่อนเปิดขาย ดูการจองทุกโรงแรม และโอนเงิน
 
@@ -29,6 +29,7 @@ export function DealList() {
   const [text, setText] = useState("");
   const [state, setState] = useState("");
   const found = deals.filter((d) => name(d.id).toLowerCase().includes(text.trim().toLowerCase()) && (!state || d.status === state));
+  const { rows, pager } = usePages(found, 10, { filter: `${state} ${text}` });
   return (
     <Page title="สัญญาโรงแรม" preview="" about="โรงแรมที่ขายห้องกับเราโดยตรง ลูกค้าจ่ายผ่านเว็บนี้ โรงแรมตั้งราคาและรับการจองเองที่หน้าสำหรับโรงแรม" actions={<><TextLinkButton href="/th/partner">หน้าสำหรับโรงแรม</TextLinkButton><EditButton kind="primary" onClick={() => router.push("/th/admin/direct/new")}><Plus size={17} />เพิ่มสัญญา</EditButton></>}>
       <Card flush>
@@ -36,9 +37,9 @@ export function DealList() {
           <SearchInput label="ค้นหาชื่อโรงแรม" value={text} onChange={setText} />
           <Select free aria-label="สถานะ" value={state} onChange={(e) => setState(e.target.value)} className="w-[190px]!" options={[["", "ทุกสถานะ"], ...statusOptions]} />
         </div>
-        {found.length ? (
+        {rows.length ? (
           <Table min={900} head={["โรงแรม", "สถานะ", "ค่าคอมมิชชัน", "ห้องที่เปิดขาย", "รอรับ", "รอโอน", "สิ้นสุดสัญญา"]}>
-            {found.map((d) => {
+            {rows.map((d) => {
               const own = list.filter((b) => b.hotel === d.id);
               return (
                 <Row key={d.id}>
@@ -54,6 +55,7 @@ export function DealList() {
             })}
           </Table>
         ) : <Empty>ไม่มีสัญญาที่ตรงกับตัวกรอง</Empty>}
+        {pager}
       </Card>
     </Page>
   );
@@ -131,6 +133,7 @@ export function DealEdit() {
   const list = useBookings().filter((b) => b.hotel === id);
   const [fixing, setFixing] = useState<string | null>(null);
   const deal = d.value.deals.find((x) => x.id === id);
+  const { rows: rooms, pager } = usePages(deal?.rooms ?? [], 10, { auto: true });
   const back = { href: "/th/admin/direct", label: "สัญญาโรงแรม" };
   if (!deal) return <Page title="ไม่พบสัญญานี้" back={back} preview=""><Card><Empty>สัญญานี้อาจถูกลบไปแล้ว</Empty></Card></Page>;
   const set = (patch: Partial<Deal>) => d.set({ deals: d.value.deals.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
@@ -174,11 +177,12 @@ export function DealEdit() {
         <div className="flex min-w-0 flex-col gap-5">
           <Card title="ข้อตกลง"><Terms v={deal} put={set} /></Card>
           <Card title={`ห้องและราคา (${deal.rooms.length})`} about="โรงแรมเป็นคนตั้งและแก้เอง" flush>
-            {deal.rooms.length ? (
+            {rooms.length ? (
               <Table min={600} head={["ห้อง", "ราคาปกติ", "ศุกร์และเสาร์", "จำนวน", "สถานะ"]}>
-                {deal.rooms.map((r) => <Row key={r.id}><Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={r.photo} className="size-10" /><span className="font-medium">{r.name}</span></span></Cell><Cell at={3} label="ราคาปกติ">{baht(r.price, 0)}</Cell><Cell at={4} label="ศุกร์และเสาร์">{baht(r.weekend, 0)}</Cell><Cell at={5} label="จำนวน" className="whitespace-nowrap">{r.units} ห้อง</Cell><Cell at={2} end><Badge tone={r.on ? "good" : "off"}>{r.on ? "เปิดขาย" : "ปิดอยู่"}</Badge></Cell></Row>)}
+                {rooms.map((r) => <Row key={r.id}><Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={r.photo} className="size-10" /><span className="font-medium">{r.name}</span></span></Cell><Cell at={3} label="ราคาปกติ">{baht(r.price, 0)}</Cell><Cell at={4} label="ศุกร์และเสาร์">{baht(r.weekend, 0)}</Cell><Cell at={5} label="จำนวน" className="whitespace-nowrap">{r.units} ห้อง</Cell><Cell at={2} end><Badge tone={r.on ? "good" : "off"}>{r.on ? "เปิดขาย" : "ปิดอยู่"}</Badge></Cell></Row>)}
               </Table>
             ) : <Empty>โรงแรมยังไม่ได้เพิ่มห้อง</Empty>}
+            {pager}
           </Card>
         </div>
         <div className="flex flex-col gap-5">

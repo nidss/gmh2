@@ -18,6 +18,7 @@ export function CityList() {
   const { cities } = d.value;
   const popular = tab === "popular";
   const list = cities.filter((c) => c.popular === popular);
+  const { rows, pager, from } = usePages(list, 10, { filter: tab });
   // เก็บเมืองยอดนิยมไว้ก่อนเสมอ ลำดับในแต่ละแท็บคือลำดับบนหน้าเว็บ
   const put = (next: CityData[]) => d.set({ cities: popular ? [...next, ...cities.filter((c) => !c.popular)] : [...cities.filter((c) => c.popular), ...next] });
   const remove = async (c: CityData) => {
@@ -28,9 +29,9 @@ export function CityList() {
       <Tabs label="กลุ่มเมือง" items={[["popular", `จุดหมายยอดนิยม (${cities.filter((c) => c.popular).length})`], ["more", `จุดหมายน่าสนใจ (${cities.filter((c) => !c.popular).length})`]]} value={tab} onChange={setTab} />
       <Card flush className="overflow-hidden">
         <Table min={820} head={["ลำดับ", "เมือง", "จำนวนที่พัก", "ราคาเริ่มต้น", "ที่พักในระบบ", "แสดงผล", <span key="a" className="sr-only">จัดการ</span>]}>
-          {list.map((c, i) => (
+          {rows.map((c, i) => (
             <Row key={c.id}>
-              <Cell at={7} span={2} end><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={list} at={i} name={c.name} onChange={put} /></span></Cell>
+              <Cell at={7} span={2} end><span className="flex items-center gap-1"><span className="w-5 text-muted">{from + i + 1}</span><Mover list={list} at={from + i} name={c.name} onChange={put} /></span></Cell>
               <Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={c.photo} /><span><span className="block text-[15px]"><TextLink href={`/th/admin/cities/edit?id=${c.id}`}>{c.name}</TextLink></span><span className="text-muted">{countries.find((x) => x.id === c.country)?.name}</span></span></span></Cell>
               <Cell at={3} label="จำนวนที่พัก">{num(c.count)}</Cell>
               <Cell at={4} label="ราคาเริ่มต้น">{baht(c.from, 0)}</Cell>
@@ -40,6 +41,7 @@ export function CityList() {
             </Row>
           ))}
         </Table>
+        {pager}
       </Card>
       <SaveBar draft={d} />
     </Page>
@@ -97,7 +99,7 @@ export function CountryList() {
   const { countries } = d.value;
   const [text, setText] = useState("");
   const [add, setAdd] = useState<{ id: string; name: string } | null>(null);
-  const { rows, pager } = usePages(countries.filter((c) => `${c.name} ${c.id}`.includes(text.trim().toLowerCase())), 12);
+  const { rows, pager, toStart } = usePages(countries.filter((c) => `${c.name} ${c.id}`.includes(text.trim().toLowerCase())), 12, { filter: text });
   const change = (id: string, patch: object) => d.set({ countries: countries.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   const code = add?.id.trim().toLowerCase() ?? "";
   const error = !add ? "" : !/^[a-z]{2}$/.test(code) ? "รหัสต้องเป็นตัวอักษรอังกฤษ 2 ตัว" : countries.some((c) => c.id === code) ? "มีประเทศนี้แล้ว" : !add.name.trim() ? "ใส่ชื่อประเทศ" : "";
@@ -127,7 +129,7 @@ export function CountryList() {
       <SaveBar draft={d} error={countries.some((c) => !c.name.trim()) ? "ชื่อประเทศว่างไม่ได้" : undefined} />
       {add && (
         <Modal title="เพิ่มประเทศ" onClose={() => setAdd(null)}>
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (error) return; d.set({ countries: [{ id: code, name: add.name.trim(), count: 0, on: true }, ...countries] }); setAdd(null); }}>
+          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (error) return; d.set({ countries: [{ id: code, name: add.name.trim(), count: 0, on: true }, ...countries] }); setText(""); toStart(); setAdd(null); }}>
             <Field label="รหัสประเทศ" hint="ตาม ISO 3166 เช่น qa คือกาตาร์"><Input autoFocus maxLength={2} value={add.id} onChange={(e) => setAdd({ ...add, id: e.target.value })} /></Field>
             <Field label="ชื่อที่แสดง"><Input value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} /></Field>
             <p role="status" className="min-h-5 text-[13px]/[20px] text-[#a01323]">{(add.id || add.name) && error}</p>
@@ -143,20 +145,22 @@ export function Amenities() {
   const d = useDraft(site, ["amenities"], "แก้สิ่งอำนวยความสะดวก");
   const { hotels } = site.merge(site.store.use());
   const { amenities } = d.value;
+  const { rows, pager, from } = usePages(amenities, 12);
   const change = (id: string, patch: object) => d.set({ amenities: amenities.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
   return (
     <Page title="สิ่งอำนวยความสะดวก" preview="/th/hotels?all=1" about="ลำดับในตารางคือลำดับในตัวกรองของหน้าผลการค้นหา" actions={<ResetButton draft={d} />}>
       <Card flush className="overflow-hidden">
         <Table min={680} head={["ลำดับ", "ชื่อที่แสดง", "ที่พักที่มี", "ให้ใช้เป็นตัวกรอง"]}>
-          {amenities.map((a, i) => (
+          {rows.map((a, i) => (
             <Row key={a.id}>
-              <Cell at={4} span={2} end className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={amenities} at={i} name={a.name} onChange={(next) => d.set({ amenities: next })} /></span></Cell>
+              <Cell at={4} span={2} end className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{from + i + 1}</span><Mover list={amenities} at={from + i} name={a.name} onChange={(next) => d.set({ amenities: next })} /></span></Cell>
               <Cell at={1} span={2}><Input aria-label={`ชื่อของ ${a.id}`} value={a.name} onChange={(e) => change(a.id, { name: e.target.value })} className="h-10! max-w-[340px]" /></Cell>
               <Cell at={3} label="ที่พักที่มี">{hotels.filter((h) => h.amenities.includes(a.id)).length} แห่ง</Cell>
               <Cell at={2} end><Toggle on={a.filter} onChange={(filter) => change(a.id, { filter })} label={`ใช้ ${a.name} เป็นตัวกรอง`} /></Cell>
             </Row>
           ))}
         </Table>
+        {pager}
       </Card>
       <SaveBar draft={d} error={amenities.some((a) => !a.name.trim()) ? "ชื่อว่างไม่ได้" : undefined} />
     </Page>
@@ -170,7 +174,7 @@ export function ReviewList() {
   const [hotel, setHotel] = useState("hotel-1");
   const [level, setLevel] = useState("");
   const all = (allReviews[hotel]?.list ?? []).map((r, i) => ({ ...r, key: `${hotel}#${i}` })).filter((r) => !level || (level === "low" ? r.score < 7 : r.score >= 7));
-  const { rows, pager } = usePages(all, 8);
+  const { rows, pager } = usePages(all, 8, { filter: `${hotel} ${level}` });
   const hidden = d.value.hiddenReviews;
   return (
     <Page title="รีวิว" preview={`/th/hotels/${hotel}#reviews`} about="รีวิวมาจากเว็บจอง แก้ข้อความไม่ได้ ซ่อนได้เฉพาะรีวิวที่ผิดกฎ เช่น คำหยาบหรือข้อมูลส่วนตัว" actions={<ResetButton draft={d} />}>

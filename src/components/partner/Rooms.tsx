@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { baht, hotelHref } from "@/lib/data";
 import { useBookings, type Deal, type Room } from "@/lib/direct";
-import { Card, Cell, confirm, EditButton, Empty, Field, IconButton, Input, Page, PhotoField, RemoveButton, Row, SaveBar, Select, Table, TextLink, Thumb, Toggle } from "../admin/ui";
+import { Card, Cell, confirm, EditButton, Empty, Field, IconButton, Input, Page, PhotoField, RemoveButton, Row, SaveBar, Select, Table, TextLink, Thumb, Toggle, usePages } from "../admin/ui";
 import { toast } from "../ui";
 import { useDeal } from "./deal";
 
@@ -15,6 +15,7 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
   const router = useRouter();
   const { draft, deal, set } = useDeal(id, "แก้รายการห้องพัก");
   const waiting = useBookings().filter((b) => b.hotel === id && ["pending", "confirmed", "staying"].includes(b.status));
+  const { rows, pager } = usePages(deal.rooms, 10);
   const remove = async (r: Room) => {
     // ห้องที่ยังมีคนจองอยู่ลบไม่ได้ ไม่งั้นการจองจะไม่มีห้องให้อ้างถึง
     if (waiting.some((b) => b.room === r.id)) return toast("ห้องนี้ยังมีการจองอยู่ ให้ปิดขายแทนการลบ");
@@ -25,7 +26,7 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
       <Card flush className="overflow-hidden">
         {deal.rooms.length ? (
           <Table min={820} head={["ห้อง", "ราคาปกติ", "ศุกร์และเสาร์", "จำนวน", "เปิดขาย", <span key="a" className="sr-only">จัดการ</span>]}>
-            {deal.rooms.map((r) => (
+            {rows.map((r) => (
               <Row key={r.id}>
                 <Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={r.photo} /><span><span className="block text-[15px]"><TextLink href={roomUrl(r.id)}>{r.name}</TextLink></span><span className="block text-muted">{r.beds} · {r.guests} คน</span><span className="block text-muted md:hidden">{r.units} ห้องต่อคืน</span></span></span></Cell>
                 <Cell at={3} label="ราคาปกติ" className="font-semibold">{baht(r.price, 0)}</Cell>
@@ -37,6 +38,7 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
             ))}
           </Table>
         ) : <Empty>ยังไม่มีห้อง เพิ่มห้องแรกเพื่อเริ่มตั้งราคา</Empty>}
+        {pager}
       </Card>
       <SaveBar draft={draft} />
     </Page>
