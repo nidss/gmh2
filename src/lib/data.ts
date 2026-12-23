@@ -64,6 +64,8 @@ export type Hotel = {
   tags: Amenity[];
   overview: string;
   offers: Offer[];
+  /** ราคาต่ำสุดของเมื่อวาน (ตัวเลขสมมติ) ไม่ใส่ถ้าราคาไม่ได้ลด */
+  yesterday?: number;
   /** ละติจูด ลองจิจูด ตำแหน่งสมมติในย่านที่ระบุ ใช้ปักหมุดบนแผนที่จริง */
   position: { lat: number; lng: number };
 };
@@ -102,6 +104,7 @@ export const hotels: Hotel[] = [
     tags: ["parking", "wifi"],
     overview: "ลมทะเล เรสซิเดนซ์เป็นโรงแรม 3 ดาว อยู่ย่านจอมเทียน พัทยา มีที่จอดรถและ Wi-Fi ฟรี เหมาะสำหรับครอบครัว",
     offers: buildOffers(1290, { expedia: false }),
+    yesterday: 1720,
   },
   {
     id: "hotel-5",
@@ -150,6 +153,7 @@ export const hotels: Hotel[] = [
     tags: ["pets", "pool"],
     overview: "เดอะ พาล์ม พัทยาเป็นโรงแรม 4 ดาว อยู่ย่านพระตำหนัก พัทยา มีสระว่ายน้ำ ห้องอาหาร ที่จอดรถ และรับสัตว์เลี้ยง",
     offers: buildOffers(2190),
+    yesterday: 2490,
   },
   {
     id: "hotel-1",
@@ -191,6 +195,8 @@ export function bestPerProvider(offers: Offer[]) {
   return [...best.values()].sort((a, b) => a.price - b.price);
 }
 export const minPrice = (h: Hotel) => Math.min(...h.offers.map((o) => o.price));
+/** ราคาต่ำสุดวันนี้ลดจากเมื่อวานกี่ % ปัดลงเพื่อไม่ให้โชว์เกินจริง เป็น 0 ถ้าไม่ลด */
+export const dropPercent = (h: Hotel) => (h.yesterday ? Math.max(0, Math.floor((1 - minPrice(h) / h.yesterday) * 100)) : 0);
 
 export type City = { id: string; name: string; province: string; count: number; from: number; photo: StaticImageData };
 export const cities: City[] = [
