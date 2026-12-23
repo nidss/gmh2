@@ -4,18 +4,20 @@ import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, MapPin, Star } fro
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { amenityFilters, amenityNames, areaNames, baht, bestPerProvider, hotelHref, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
 import { countryName, getCity, getCountry, placeCrumbs, placeText } from "@/lib/places";
 import { hotelReviews } from "@/lib/reviews";
 import { draftStore, searchStore, stay } from "@/lib/store";
 import { useTitle } from "@/lib/title";
+import { track } from "@/lib/tracking";
 import { pickCountry, useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CountryPage, Destinations } from "./Destinations";
 import { Conditions, OfferLink } from "./HotelDetail";
 import { ReviewSummary } from "./Reviews";
 import { SearchBar } from "./SearchBar";
+import { onSelect, useListView } from "./Tracking";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars } from "./ui";
 
 /** ค่าในตัวกรอง: breakfast, cancel, hotel, central-mall, area:xxx หรือรหัสสิ่งอำนวยความสะดวก */
@@ -75,6 +77,19 @@ export function Results({ pageTitle }: { pageTitle: string }) {
     .sort((a, b) => Number(local(b.hotel)) - Number(local(a.hotel)) || (sort === "stars" ? b.hotel.stars - a.hotel.stars : (a.offers[0].price - b.offers[0].price) * (sort === "high" ? -1 : 1)));
   const near = rows.filter((r) => local(r.hotel));
   const groups = near.length ? [{ title: `ที่พักใน${countryName(visitor)}`, rows: near }, { title: "ที่พักในประเทศอื่น", rows: rows.slice(near.length) }] : [{ title: "", rows }];
+
+  useListView(title, groups.flatMap((g) => g.rows.map((r) => r.hotel)), Boolean(city || all));
+  // เรียงหรือกรองแล้วรอให้หยุดเลือกก่อนค่อยนับ และไม่นับตัวกรองที่มากับลิงก์
+  const picked = JSON.stringify([filters, low, high, stars, sort]);
+  const counted = useRef(picked);
+  useEffect(() => {
+    if (picked === counted.current) return;
+    const t = setTimeout(() => {
+      counted.current = picked;
+      track("filter_results", { filters: filters.join(",") || undefined, price_min: Number(low) || undefined, price_max: Number(high) || undefined, stars: stars || undefined, sort, results: rows.length });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [picked]);
 
   const option = (f: Filter, label: ReactNode, count?: number) => (
     <div key={f} className="flex min-h-[35px] items-center justify-between text-[14px]/[22px]">
@@ -172,7 +187,7 @@ export function Results({ pageTitle }: { pageTitle: string }) {
               {groups.map((g) => g.rows.length > 0 && (
                 <Fragment key={g.title}>
                   {g.title && <h2 className="text-[20px]/[30px] font-bold not-first:pt-4">{g.title}</h2>}
-                  {g.rows.map(({ hotel, offers }) => <Row key={hotel.id} hotel={hotel} offers={offers} units={units} stayText={stayText} place={city ? city.name : placeText(hotel.city)} />)}
+                  {g.rows.map(({ hotel, offers }, i) => <Row key={hotel.id} onClick={onSelect(title, hotel, g === groups[0] ? i : groups[0].rows.length + i)} hotel={hotel} offers={offers} units={units} stayText={stayText} place={city ? city.name : placeText(hotel.city)} />)}
                 </Fragment>
               ))}
               {!rows.length && (
@@ -198,14 +213,14 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Row({ hotel: h, offers, units, stayText, place }: { hotel: Hotel; offers: Offer[]; units: number; stayText: string; place: string }) {
+function Row({ onClick, hotel: h, offers, units, stayText, place }: { onClick: (e: MouseEvent) => void; hotel: Hotel; offers: Offer[]; units: number; stayText: string; place: string }) {
   const [open, setOpen] = useState(false);
   const [best, ...others] = offers;
   const shown = open ? others : others.slice(0, 2);
   const href = hotelHref(h.id);
   const reviews = hotelReviews[h.id];
   return (
-    <article className={`${card} relative flex flex-col gap-4 rounded-2xl p-3 md:flex-row md:gap-0 md:pr-[21px]`}>
+    <article onClick={onClick} className={`${card} relative flex flex-col gap-4 rounded-2xl p-3 md:flex-row md:gap-0 md:pr-[21px]`}>
       <Link href={href} tabIndex={-1} aria-hidden className="relative h-[200px] shrink-0 overflow-hidden rounded-[11px] md:h-auto md:w-[160px] xl:w-[246.5px]">
         <Image src={h.photo} alt="" className="absolute inset-0 size-full object-cover" />
       </Link>

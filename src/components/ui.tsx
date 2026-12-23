@@ -3,7 +3,9 @@
 import { Heart, Star } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { bestPerProvider, getHotel } from "@/lib/data";
 import { savedStore, toggleSaved } from "@/lib/store";
+import { itemOf, track } from "@/lib/tracking";
 
 export const btn =
   "inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-primary font-semibold text-white transition-colors hover:bg-primary-dark";
@@ -29,6 +31,8 @@ export function SaveButton({ id, name, className, size = 19 }: { id: string; nam
       aria-label={saved ? `เลิกบันทึก ${name}` : `บันทึก ${name}`}
       onClick={() => {
         toggleSaved(id);
+        const h = getHotel(id);
+        if (h) track(saved ? "remove_from_wishlist" : "add_to_wishlist", {}, { items: [itemOf(h, bestPerProvider(h.offers)[0])] });
         toast(saved ? "นำออกจากที่บันทึกแล้ว" : "บันทึกที่พักแล้ว");
       }}
       className={`grid place-items-center rounded-full transition-colors ${saved ? "text-heart!" : ""} ${className}`}
@@ -90,7 +94,7 @@ export function Toaster() {
     };
   }, []);
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-[60] flex justify-center">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-[60] flex justify-center in-[body:has([data-cookie-bar])]:top-6 in-[body:has([data-cookie-bar])]:bottom-auto">
       {message && (
         <p className="animate-[pop-in_.2s_ease-out] rounded-xl bg-ink px-4 py-3 text-[14px]/[22px] font-medium text-white shadow-lg">{message}</p>
       )}

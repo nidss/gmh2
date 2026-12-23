@@ -4,11 +4,12 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import bookingLogo from "@/assets/brand/bookingcom.svg";
 import { baht, getHotel, offerUrl, providers } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { guestText, searchStore, stay } from "@/lib/store";
+import { trackAffiliate } from "@/lib/tracking";
 import { Logo, ProviderLogo } from "./Brand";
 import { Conditions } from "./HotelDetail";
 import { btn } from "./ui";
@@ -24,9 +25,18 @@ export function Redirect() {
   const from = offer && offer.provider !== "direct" ? providers[offer.provider] : null;
   const url = hotel && from && offerUrl(from, { hotel: hotel.name, checkin: s.checkIn, checkout: s.checkOut, guests: s.guests, rooms: s.rooms });
 
+  // กดลิงก์เองแล้วตัวจับเวลาอาจยังทำงานต่อ นับครั้งเดียว
+  const left = useRef(false);
+  const leave = () => {
+    if (!left.current && hotel && offer) trackAffiliate("affiliate_redirect", hotel, offer);
+    left.current = true;
+  };
   useEffect(() => {
     if (!url) return;
-    const t = setTimeout(() => location.assign(url), WAIT);
+    const t = setTimeout(() => {
+      leave();
+      location.assign(url);
+    }, WAIT);
     return () => clearTimeout(t);
   }, [url]);
 
@@ -73,7 +83,7 @@ export function Redirect() {
         </div>
       </div>
       <p className="pt-3.5 text-center text-[14px]/[22px] text-muted">ราคาบน {name} อาจเปลี่ยนแปลง โปรดตรวจสอบอีกครั้งก่อนจอง</p>
-      <p className="pt-2.5 text-center text-[14px]/[22px] text-muted">หากรอนานแล้วยังไม่ไป <a href={url!} className="text-link underline underline-offset-2">คลิกที่นี่</a></p>
+      <p className="pt-2.5 text-center text-[14px]/[22px] text-muted">หากรอนานแล้วยังไม่ไป <a href={url!} onClick={leave} className="text-link underline underline-offset-2">คลิกที่นี่</a></p>
     </main>
   );
 }

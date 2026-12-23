@@ -11,9 +11,11 @@ import { formatRange } from "@/lib/dates";
 import { getCity, placeText, popularCities, type City } from "@/lib/places";
 import { photoOf } from "@/lib/settings";
 import { commitSearch, defaultSearch, draftStore, guestText, historyStore, recentStore, searchStore, stay, type Search as SearchValue } from "@/lib/store";
+import { trackSearch } from "@/lib/tracking";
 import { useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";
+import { onSelect, useListView } from "./Tracking";
 import { btn, card, Checkbox, link, SaveButton, Stars } from "./ui";
 
 const quick = ["breakfast", "cancel", "pool", "parking"];
@@ -62,6 +64,7 @@ function Hero() {
             e.preventDefault();
             if (!draft.city) return setAsk((n) => n + 1);
             commitSearch();
+            trackSearch("home");
             router.push(`/th/hotels?city=${draft.city}${filters.length ? `&f=${filters.join(",")}` : ""}`);
           }}
           className="mt-8 rounded-[20px] bg-white px-4 pt-4 pb-[18px] text-ink shadow-[0_16px_38px_rgba(16,52,68,.12)] md:mt-[43.9px] md:px-[27px] md:pt-[23px]"
@@ -133,12 +136,12 @@ function Resume() {
     <section className="flex flex-col gap-5 pt-10">
       <SectionHead title={sectionTitle("resume")} action={<More href="/th/recent">ดูประวัติทั้งหมด</More>} />
       <div className="grid gap-4 lg:grid-cols-3">
-        {getCity(search.city) && <Link href={`/th/hotels?city=${search.city}`} className={box} onClick={() => { draftStore.set(search); searchStore.set(search); }}>
+        {getCity(search.city) && <Link href={`/th/hotels?city=${search.city}`} className={box} onClick={() => { draftStore.set(search); searchStore.set(search); trackSearch("history"); }}>
           <span className="grid size-[68px] shrink-0 place-items-center rounded-[10px] bg-tint text-link"><Search size={24} /></span>
           {body("ค้นหาล่าสุด", getCity(search.city)?.name ?? "", `${formatRange(search.checkIn, search.checkOut, { year: false })} · ${guestText(search)}`)}
         </Link>}
-        {seen.map((h) => (
-          <Link key={h.id} href={hotelHref(h.id)} className={box}>
+        {seen.map((h, i) => (
+          <Link key={h.id} href={hotelHref(h.id)} onClick={onSelect("ดูล่าสุด", h, i)} className={box}>
             <Image src={h.photo} alt="" className="size-[68px] shrink-0 rounded-[10px] object-cover" />
             {body("ดูล่าสุด", h.name, `ต่ำสุด ${baht(minPrice(h), 0)} จาก ${bestPerProvider(h.offers).length} เว็บ`)}
           </Link>
@@ -189,6 +192,7 @@ function Recommended() {
     .sort((a, b) => local(b) - local(a))
     .slice(0, 4)
     .sort((a, b) => local(b) - local(a) || (minPrice(a) - minPrice(b)) * (desc ? -1 : 1));
+  useListView("ที่พักแนะนำ", list);
   return (
     <section className="pt-[72px]">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-[17px]">
@@ -198,7 +202,7 @@ function Recommended() {
         </button>}
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {list.map((h) => <HotelCard key={h.id} hotel={h} units={units} stayText={`${nights} คืน ${rooms} ห้อง`} />)}
+        {list.map((h, i) => <HotelCard key={h.id} hotel={h} index={i} units={units} stayText={`${nights} คืน ${rooms} ห้อง`} />)}
       </div>
       <div className="flex justify-end pt-6 pb-1.5"><More href="/th/hotels?all=1">ดูที่พักทั้งหมด</More></div>
     </section>
@@ -206,12 +210,12 @@ function Recommended() {
 }
 
 /** การ์ดแบบย่อ: โชว์เฉพาะราคาต่ำสุด ราคาของทุกเว็บดูต่อได้ในหน้าที่พัก ถ้าการ์ดแคบ ปุ่มจะลงไปอยู่ใต้ราคาเต็มความกว้าง */
-function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number; stayText: string }) {
+function HotelCard({ hotel: h, index, units, stayText }: { hotel: Hotel; index: number; units: number; stayText: string }) {
   const offers = bestPerProvider(h.offers);
   const best = offers[0];
   const drop = dropPercent(h);
   return (
-    <article className={`${card} @container relative flex flex-col overflow-hidden rounded-[19px]`}>
+    <article onClick={onSelect("ที่พักแนะนำ", h, index)} className={`${card} @container relative flex flex-col overflow-hidden rounded-[19px]`}>
       <Link href={hotelHref(h.id)} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
       {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />

@@ -98,6 +98,11 @@ npm run dev
 
 push เข้า `main` แล้ว workflow `.github/workflows/pages.yml` จะ build และขึ้น GitHub Pages
 
+## Tracking และคุกกี้
+
+event ทุกตัวส่งผ่าน `track()` ใน `src/lib/tracking.ts` เข้า GTM และโหลด GTM เมื่อผู้ใช้ยอมรับที่แถบคุกกี้เท่านั้น (`src/components/CookieBar.tsx`)
+ใส่ GTM ID ที่ repository variable ชื่อ `GTM_ID` วิธีตั้งทั้งหมดและรายชื่อ event อยู่ใน [docs/tracking.md](docs/tracking.md)
+
 ## ประเทศของผู้ใช้
 
 `src/lib/visitor.ts` ส่งคำขอไป api.country.is เพื่อแปลง IP เป็นประเทศ แล้วจำไว้ 1 วันใน localStorage ถ้าถามไม่ได้จะเดาจากเขตเวลา

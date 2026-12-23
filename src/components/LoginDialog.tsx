@@ -10,6 +10,7 @@ import google from "@/assets/brand/google.svg";
 import line from "@/assets/brand/line.svg";
 import { signIn, type Account } from "@/lib/account";
 import { content } from "@/lib/content";
+import { track } from "@/lib/tracking";
 import { btn, link, toast } from "./ui";
 
 type View = "choose" | "email" | "create";
@@ -60,6 +61,7 @@ export function LoginDialog() {
   const close = () => ref.current?.close();
   const enter = (account: Account, isNew = false) => {
     signIn(account, isNew);
+    track(isNew ? "sign_up" : "login", { method: account.password ? "email" : account.via.toLowerCase() });
     close();
     toast(isNew ? "สร้างบัญชีแล้ว" : "เข้าสู่ระบบแล้ว");
   };

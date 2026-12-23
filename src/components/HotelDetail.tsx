@@ -9,6 +9,7 @@ import { formatRange } from "@/lib/dates";
 import { liveDeal } from "@/lib/direct";
 import { getCity, placeCrumbs } from "@/lib/places";
 import { addRecent, draftStore, searchStore, stay } from "@/lib/store";
+import { itemOf, stayParams, track, trackAffiliate } from "@/lib/tracking";
 import { ProviderLogo } from "./Brand";
 import { Gallery } from "./Gallery";
 import { LocationCard } from "./LocationCard";
@@ -17,6 +18,7 @@ import { PriceTrend } from "./PriceTrend";
 import { Reviews, ReviewSummary } from "./Reviews";
 import { SearchBar } from "./SearchBar";
 import { SearchGhost, useSearchMorph } from "./SearchMorph";
+import { onSelect, useListView } from "./Tracking";
 import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars, toast } from "./ui";
 import { hotelReviews } from "@/lib/reviews";
 
@@ -52,6 +54,13 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
     // เข้าหน้าที่พักโดยตรงยังไม่มีเมืองในช่องค้นหา ให้ใส่เมืองของที่พักนี้
     if (!draftStore.get().city) draftStore.set((d) => ({ ...d, city: hotel.city }));
   }, [hotel.id, hotel.city]);
+
+  useEffect(() => {
+    const offer = bestPerProvider(hotel.offers)[0];
+    track("view_item", stayParams(), { value: offer && offer.price * stay(searchStore.get()).units, items: [itemOf(hotel, offer)] });
+    // นับครั้งเดียวต่อที่พัก เปลี่ยนวันแล้วนับเป็น search แทน
+  }, [hotel.id]);
+  useListView(nearbyTitle, nearby);
 
   const share = async () => {
     const data = { title: hotel.name, url: location.href };
@@ -115,7 +124,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
           </div>
         </div>
 
-        <Gallery photos={hotel.gallery} full={full} />
+        <Gallery hotel={hotel} full={full} />
 
         <nav aria-label="ส่วนต่าง ๆ ของหน้า" className="no-scrollbar mt-3 flex h-[52px] gap-7 overflow-x-auto border-b border-line text-[15px]/[23px] font-medium whitespace-nowrap text-muted">
           <SectionLinks nearby={nearbyTitle} />
@@ -207,8 +216,8 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
           <Link href={moreHref} className={`flex items-center gap-1 text-[14px]/[22px] whitespace-nowrap ${link}`}>ดูทั้งหมด<ChevronRight size={16} /></Link>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {nearby.map((h) => (
-            <Link key={h.id} href={hotelHref(h.id)} className={`${card} group overflow-hidden rounded-2xl transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.1)]`}>
+          {nearby.map((h, i) => (
+            <Link key={h.id} href={hotelHref(h.id)} onClick={onSelect(nearbyTitle, h, i)} className={`${card} group overflow-hidden rounded-2xl transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.1)]`}>
               <Image src={h.photo} alt={h.name} className="h-[190px] w-full object-cover" />
               <div className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
                 <h3 className="text-[17px]/[26px] font-bold group-hover:text-link">{h.name}</h3>
@@ -309,6 +318,8 @@ export function OfferLink({ hotel, offer, className, children }: { hotel: Hotel;
     <Link
       href={`/th/redirect?hotel=${hotel.id}&offer=${offer.id}`}
       target="_blank"
+      onClick={() => trackAffiliate("affiliate_click", hotel, offer)}
+      onAuxClick={(e) => e.button === 1 && trackAffiliate("affiliate_click", hotel, offer)}
       aria-label={`ดูข้อเสนอ ${offer.room} ที่ ${sourceName(offer.provider)} (เปิดแท็บใหม่)`}
       className={className}
     >

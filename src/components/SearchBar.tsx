@@ -6,6 +6,7 @@ import { useState } from "react";
 import { getCity } from "@/lib/places";
 import { formatRange } from "@/lib/dates";
 import { commitSearch, draftStore, guestText } from "@/lib/store";
+import { trackSearch } from "@/lib/tracking";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";
 import { btn } from "./ui";
 
@@ -27,6 +28,7 @@ export function SearchBar({ enabled = true, compact = false }: { enabled?: boole
         e.preventDefault();
         if (!draft.city) return setAsk((n) => n + 1);
         commitSearch();
+        trackSearch(compact ? "hotel" : "results");
         router.push(`/th/hotels?city=${draft.city}`);
       }}
       className={`rounded-2xl border border-line bg-white shadow-[0_4px_18px_rgba(25,29,70,.063)] lg:flex lg:h-[82px] lg:items-center lg:py-0 lg:pr-3.5 lg:pl-[15px] ${compact ? "flex items-center gap-1 p-2" : "grid gap-1 p-2"}`}

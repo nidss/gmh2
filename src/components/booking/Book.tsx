@@ -4,12 +4,13 @@ import { BedDouble, CreditCard, QrCode, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { baht, getHotel, hotelHref } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { book, direct, payNames, quote, useBookings, type Booking } from "@/lib/direct";
 import { photoOf } from "@/lib/settings";
-import { guestText, searchStore, useMounted } from "@/lib/store";
+import { guestText, searchStore, stay, useMounted } from "@/lib/store";
+import { itemOf, stayParams, track, type Ecommerce } from "@/lib/tracking";
 import { Field, Input, TextArea } from "../admin/ui";
 import { btn, card, Crumbs, link, Stars } from "../ui";
 import { cancelText, PriceLines } from "./parts";
@@ -24,6 +25,12 @@ export function Empty({ title, text, href, action }: { title: string; text: stri
       <Link href={href} className={`${btn} h-11 rounded-[11px] px-[18px] text-[14px]`}>{action}</Link>
     </main>
   );
+}
+
+/** นับการเปิดหน้าจองครั้งเดียว แยกออกมาเพราะหน้าจองมีหลายกรณีที่จบก่อนถึงฟอร์ม */
+function CheckoutView({ order }: { order: Ecommerce }) {
+  useEffect(() => track("begin_checkout", stayParams(), order), []);
+  return null;
 }
 
 /** จองห้องของโรงแรมที่ดีลตรง: กรอกผู้เข้าพัก เลือกวิธีจ่าย แล้วส่งคำขอให้โรงแรมกดรับ */
@@ -52,12 +59,16 @@ export function Book() {
     email: /^\S+@\S+\.\S+$/.test(v.email) ? undefined : "ใส่อีเมลให้ถูกต้อง",
     phone: v.phone.replace(/\D/g, "").length >= 9 ? undefined : "ใส่เบอร์โทรให้ครบ",
   };
+  const { units } = stay(search);
+  const order: Ecommerce = { value: x.q.total, items: [itemOf(hotel, undefined, { item_brand: "Go More Hub", item_variant: room.name, price: x.q.total / units, quantity: units })] };
   const put = (key: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [key]: e.target.value });
   const send = () => {
     setTried(true);
     if (Object.values(errors).some(Boolean)) return document.querySelector<HTMLInputElement>("[aria-invalid=true]")?.focus();
+    track("add_payment_info", {}, { ...order, payment_type: pay });
     const done = book(deal, room, search, { guest: { name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim() }, note: v.note.trim(), pay }, x.q.total);
     if ("why" in done) return setProblem(done.why);
+    track("purchase", stayParams(), { ...order, transaction_id: done.id, payment_type: pay });
     router.push(`/th/bookings/view?id=${done.id}`);
   };
   const show = (key: keyof typeof errors) => (tried ? errors[key] : undefined);
@@ -71,6 +82,7 @@ export function Book() {
 
   return (
     <main className="bg-canvas">
+      <CheckoutView order={order} />
       <div className="mx-auto w-full max-w-[1120px] px-4 pt-6 pb-16 md:px-8">
         <Crumbs items={[{ label: hotel.name, href: hotelHref(hotel.id) }, { label: "จองห้องพัก" }]} />
         <h1 className="mt-3 text-[26px]/[36px] font-bold md:text-[30px]/[42px]">จองห้องพัก</h1>

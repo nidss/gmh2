@@ -9,6 +9,7 @@ import th from "@/assets/flags/th.svg";
 import us from "@/assets/flags/us.svg";
 import { accountStore } from "@/lib/account";
 import { content } from "@/lib/content";
+import { track } from "@/lib/tracking";
 import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Brand";
 import { openLogin } from "./LoginDialog";
@@ -34,7 +35,9 @@ function LanguageMenu() {
   const pick = (id: string, thai: string) => {
     close();
     ref.current?.querySelector("button")?.focus();
-    if (id !== current) soon(thai)();
+    if (id === current) return;
+    track("change_language", { language: id });
+    soon(thai)();
   };
   return (
     <div ref={ref} className="relative">

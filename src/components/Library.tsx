@@ -11,7 +11,9 @@ import { getCity, placeText } from "@/lib/places";
 import { hotelReviews } from "@/lib/reviews";
 import { formatRange } from "@/lib/dates";
 import { draftStore, guestText, historyStore, recentStore, savedStore, searchStore } from "@/lib/store";
+import { trackSearch } from "@/lib/tracking";
 import { ReviewSummary } from "./Reviews";
+import { onSelect, useListView } from "./Tracking";
 import { btn, card, SaveButton, Stars } from "./ui";
 
 type Tab = "saved" | "recent" | "searches";
@@ -35,6 +37,7 @@ export function Library({ tab }: { tab: Tab }) {
   const { title, empty, art } = copy[tab];
   const list = (tab === "saved" ? saved : recent).map(getHotel).filter((h): h is Hotel => Boolean(h));
   const count = tab === "searches" ? searches.length : list.length;
+  useListView(title, list, tab !== "searches");
   const clear = () => (tab === "recent" ? recentStore.set([]) : historyStore.set([]));
 
   return (
@@ -65,7 +68,7 @@ export function Library({ tab }: { tab: Tab }) {
         <ul className="grid gap-4 pt-7 md:grid-cols-2">
           {searches.map((s) => (
             <li key={JSON.stringify(s)}>
-              <Link href={`/th/hotels?city=${s.city}`} onClick={() => { draftStore.set(s); searchStore.set(s); }} className={`${card} flex items-center gap-3.5 rounded-2xl p-3 pr-4 hover:bg-soft`}>
+              <Link href={`/th/hotels?city=${s.city}`} onClick={() => { draftStore.set(s); searchStore.set(s); trackSearch("history"); }} className={`${card} flex items-center gap-3.5 rounded-2xl p-3 pr-4 hover:bg-soft`}>
                 <span className="grid size-[68px] place-items-center rounded-[10px] bg-tint text-link"><Search size={24} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{getCity(s.city)?.name}</span>
@@ -78,8 +81,8 @@ export function Library({ tab }: { tab: Tab }) {
         </ul>
       ) : (
         <ul className="grid gap-5 pt-7 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((h) => (
-            <li key={h.id} className={`${card} relative flex flex-col overflow-hidden rounded-2xl`}>
+          {list.map((h, i) => (
+            <li key={h.id} onClick={onSelect(title, h, i)} className={`${card} relative flex flex-col overflow-hidden rounded-2xl`}>
               <Link href={hotelHref(h.id)} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[190px] w-full object-cover" /></Link>
               <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4">
                 <div className="flex flex-wrap items-center gap-x-2">

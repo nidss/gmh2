@@ -10,6 +10,7 @@ import { formatDate, formatRange } from "@/lib/dates";
 import { cancel, direct, myBookings, payNames, payText, refundIf, useBookings, type Booking } from "@/lib/direct";
 import { photoOf, site } from "@/lib/settings";
 import { guestText, useMounted } from "@/lib/store";
+import { track } from "@/lib/tracking";
 import { button, Field, Input, Modal, Select } from "../admin/ui";
 import { btn, card, Crumbs, link, toast } from "../ui";
 import { Empty } from "./Book";
@@ -97,7 +98,9 @@ export function MyBooking() {
   const known = ["confirmed", "staying", "done"].includes(b.status);
   const confirmCancel = () => {
     setAsking(false);
-    toast(cancel(b.id, "guest", reason) ? "ยกเลิกการจองแล้ว" : "ยกเลิกไม่ได้ สถานะการจองเพิ่งเปลี่ยน");
+    const done = cancel(b.id, "guest", reason);
+    if (done && refund) track("refund", {}, { transaction_id: b.id, value: refund, items: [{ item_id: b.hotel, item_name: h?.name, item_variant: b.roomName, price: refund / (b.nights.length * b.rooms), quantity: b.nights.length * b.rooms }] });
+    toast(done ? "ยกเลิกการจองแล้ว" : "ยกเลิกไม่ได้ สถานะการจองเพิ่งเปลี่ยน");
   };
   return (
     <main className="bg-canvas">

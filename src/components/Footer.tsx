@@ -4,17 +4,22 @@ import Link from "next/link";
 import { content, type ContactId } from "@/lib/content";
 import { safeLink } from "@/lib/data";
 import { footerGroups } from "@/lib/links";
+import { openCookieSettings, track } from "@/lib/tracking";
 import { Logo } from "./Brand";
 import { toast } from "./ui";
+
+// โหลดหน้าใหม่แทนการเปลี่ยนหน้าในแอป GTM ของหน้าเว็บจะได้ไม่ติดไปในหลังบ้านและหน้าโรงแรม
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export function FooterBar() {
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto flex min-h-[74px] max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-[14px]/[21.7px] text-muted md:px-8 xl:px-20">
-        <div className="flex gap-[18px]">
+        <div className="flex flex-wrap gap-x-[18px] gap-y-1">
           <span>© 2026 {content.general.name}</span>
-          <Link href="/th/admin" className="hover:text-link">Admin</Link>
-          <Link href="/th/partner" className="hover:text-link">สำหรับโรงแรม</Link>
+          <a href={`${base}/th/admin/`} className="hover:text-link">Admin</a>
+          <a href={`${base}/th/partner/`} className="hover:text-link">สำหรับโรงแรม</a>
+          <button type="button" onClick={openCookieSettings} className="hover:text-link">ตั้งค่าคุกกี้</button>
         </div>
         {content.footer.note && <span>{content.footer.note}</span>}
       </div>
@@ -45,9 +50,9 @@ function Contacts() {
           return (
             <li key={name}>
               {href ? (
-                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} className={box}>{logo}</a>
+                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={name} onClick={() => track("contact_click", { channel: id })} className={box}>{logo}</a>
               ) : (
-                <button type="button" aria-label={name} onClick={() => toast(`ช่องทาง ${name} ยังไม่เปิดใช้งานในเวอร์ชันนี้`)} className={box}>{logo}</button>
+                <button type="button" aria-label={name} onClick={() => { track("contact_click", { channel: id }); toast(`ช่องทาง ${name} ยังไม่เปิดใช้งานในเวอร์ชันนี้`); }} className={box}>{logo}</button>
               )}
             </li>
           );

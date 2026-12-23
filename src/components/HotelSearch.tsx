@@ -3,6 +3,7 @@
 import { CalendarDays, ChevronDown, Search, UsersRound } from "lucide-react";
 import { formatDate } from "@/lib/dates";
 import { commitSearch, draftStore, guestText } from "@/lib/store";
+import { trackSearch } from "@/lib/tracking";
 import { DateField, GuestField, Text } from "./SearchFields";
 import { btn, toast } from "./ui";
 
@@ -19,6 +20,7 @@ export function PriceSearch({ enabled }: { enabled: boolean }) {
       onSubmit={(e) => {
         e.preventDefault();
         commitSearch();
+        trackSearch("hotel");
         toast("อัปเดตราคาแล้ว");
       }}
       className="grid gap-2 rounded-[14px] bg-white p-2 sm:grid-cols-2 lg:grid-cols-[326fr_326fr_348fr_160px]"
