@@ -10,7 +10,7 @@ import { site, type ProviderData } from "@/lib/settings";
 import { defaultSearch } from "@/lib/store";
 import { card, toast } from "../ui";
 import { ClickChart } from "./Start";
-import { Badge, Card, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable } from "./ui";
+import { Badge, Card, Cell, EditButton, Empty, Field, IconButton, Input, LogoBox, Mover, Page, ResetButton, Row, SaveBar, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable } from "./ui";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -25,14 +25,14 @@ export function ProviderList() {
       <Card flush className="overflow-hidden">
         <Table min={780} head={["ลำดับ", "เว็บจอง", "รหัส affiliate", "ที่พักที่มีราคา", "เปิดใช้", <span key="a" className="sr-only">จัดการ</span>]}>
           {providers.map((p, i) => (
-            <tr key={p.id} className="h-[68px]">
-              <td className="w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={providers} at={i} name={p.name} onChange={(next) => d.set({ providers: next })} /></span></td>
-              <td><span className="flex items-center gap-4"><LogoBox id={p.id} /><TextLink href={`/th/admin/providers/edit?id=${p.id}`}>{p.name}</TextLink></span></td>
-              <td>{p.affiliate ? <span className="font-medium">{p.affiliate}</span> : <Badge tone="warn">ยังไม่ใส่</Badge>}</td>
-              <td>{hotels.filter((h) => h.offers.some((o) => o.provider === p.id)).length} แห่ง</td>
-              <td><Toggle on={p.on} disabled={p.on && on === 1} onChange={(v) => d.set({ providers: providers.map((x) => (x.id === p.id ? { ...x, on: v } : x)) })} label={`เปิดใช้ ${p.name}`} /></td>
-              <td><span className="flex justify-end"><IconButton label={`ตั้งค่า ${p.name}`} disabled={d.dirty} onClick={() => router.push(`/th/admin/providers/edit?id=${p.id}`)}><Pencil size={17} /></IconButton></span></td>
-            </tr>
+            <Row key={p.id} className="md:h-[68px]">
+              <Cell at={6} span={3} line label="ลำดับ" className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={providers} at={i} name={p.name} onChange={(next) => d.set({ providers: next })} /></span></Cell>
+              <Cell at={1} span={2}><span className="flex items-center gap-4"><LogoBox id={p.id} /><TextLink href={`/th/admin/providers/edit?id=${p.id}`}>{p.name}</TextLink></span></Cell>
+              <Cell at={3} label="รหัส affiliate">{p.affiliate ? <span className="font-medium">{p.affiliate}</span> : <Badge tone="warn">ยังไม่ใส่</Badge>}</Cell>
+              <Cell at={4} label="ที่พักที่มีราคา">{hotels.filter((h) => h.offers.some((o) => o.provider === p.id)).length} แห่ง</Cell>
+              <Cell at={2} end><Toggle on={p.on} disabled={p.on && on === 1} onChange={(v) => d.set({ providers: providers.map((x) => (x.id === p.id ? { ...x, on: v } : x)) })} label={`เปิดใช้ ${p.name}`} /></Cell>
+              <Cell at={5} end><span className="flex justify-end max-md:-mr-2"><IconButton label={`ตั้งค่า ${p.name}`} disabled={d.dirty} onClick={() => router.push(`/th/admin/providers/edit?id=${p.id}`)}><Pencil size={17} /></IconButton></span></Cell>
+            </Row>
           ))}
         </Table>
       </Card>
@@ -106,7 +106,7 @@ export function FetchPage() {
         <Table min={720} head={["เว็บจอง", "ดึงล่าสุด", "ใช้เวลา", "ที่พักที่ได้ราคา", "สถานะ"]}>
           {jobs.map((j) => {
             const on = providers.find((p) => p.id === j.id)?.on;
-            return <tr key={j.id} className="h-14"><td><LogoBox id={j.id} /></td><td>{j.last}</td><td>{j.took}</td><td>{j.got} จาก 15</td><td><Badge tone={on ? j.tone : "off"}>{on ? j.state : "ปิดอยู่"}</Badge></td></tr>;
+            return <Row key={j.id} className="md:h-14"><Cell at={1}><LogoBox id={j.id} /></Cell><Cell at={3} label="ดึงล่าสุด">{j.last}</Cell><Cell at={4} label="ใช้เวลา">{j.took}</Cell><Cell at={5} label="ที่พักที่ได้ราคา">{j.got} จาก 15</Cell><Cell at={2} span={2} end><Badge tone={on ? j.tone : "off"}>{on ? j.state : "ปิดอยู่"}</Badge></Cell></Row>;
           })}
         </Table>
       </Card>

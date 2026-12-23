@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { baht, providers } from "@/lib/data";
 import { allReviews, same, site, type CityData } from "@/lib/settings";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextLink, Thumb, Toggle, useDraft, usePages } from "./ui";
+import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, IconButton, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, Row, SaveBar, SearchInput, Select, Table, Tabs, TextLink, Thumb, Toggle, useDraft, usePages } from "./ui";
 
 const num = (n: number) => n.toLocaleString("en-US");
 const digits = (s: string) => Number(s.replace(/\D/g, ""));
@@ -29,15 +29,15 @@ export function CityList() {
       <Card flush className="overflow-hidden">
         <Table min={820} head={["ลำดับ", "เมือง", "จำนวนที่พัก", "ราคาเริ่มต้น", "ที่พักในระบบ", "แสดงผล", <span key="a" className="sr-only">จัดการ</span>]}>
           {list.map((c, i) => (
-            <tr key={c.id}>
-              <td><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={list} at={i} name={c.name} onChange={put} /></span></td>
-              <td><span className="flex items-center gap-3"><Thumb id={c.photo} /><span><span className="block text-[15px]"><TextLink href={`/th/admin/cities/edit?id=${c.id}`}>{c.name}</TextLink></span><span className="text-muted">{countries.find((x) => x.id === c.country)?.name}</span></span></span></td>
-              <td>{num(c.count)}</td>
-              <td>{baht(c.from, 0)}</td>
-              <td>{hotels.filter((h) => h.city === c.id).length || <span className="text-muted">ยังไม่มี</span>}</td>
-              <td><Toggle on={c.on} onChange={(on) => put(list.map((x) => (x.id === c.id ? { ...x, on } : x)))} label={`แสดง ${c.name}`} /></td>
-              <td><span className="flex justify-end"><IconButton label={`แก้ไข ${c.name}`} disabled={d.dirty} onClick={() => router.push(`/th/admin/cities/edit?id=${c.id}`)}><Pencil size={17} /></IconButton><RemoveButton name={c.name} onClick={() => remove(c)} /></span></td>
-            </tr>
+            <Row key={c.id}>
+              <Cell at={7} span={2} end><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={list} at={i} name={c.name} onChange={put} /></span></Cell>
+              <Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={c.photo} /><span><span className="block text-[15px]"><TextLink href={`/th/admin/cities/edit?id=${c.id}`}>{c.name}</TextLink></span><span className="text-muted">{countries.find((x) => x.id === c.country)?.name}</span></span></span></Cell>
+              <Cell at={3} label="จำนวนที่พัก">{num(c.count)}</Cell>
+              <Cell at={4} label="ราคาเริ่มต้น">{baht(c.from, 0)}</Cell>
+              <Cell at={6} label="ที่พักในระบบ">{hotels.filter((h) => h.city === c.id).length || <span className="text-muted">ยังไม่มี</span>}</Cell>
+              <Cell at={2} end><Toggle on={c.on} onChange={(on) => put(list.map((x) => (x.id === c.id ? { ...x, on } : x)))} label={`แสดง ${c.name}`} /></Cell>
+              <Cell at={5} end><span className="flex justify-end max-md:-mr-2"><IconButton label={`แก้ไข ${c.name}`} disabled={d.dirty} onClick={() => router.push(`/th/admin/cities/edit?id=${c.id}`)}><Pencil size={17} /></IconButton><RemoveButton name={c.name} onClick={() => remove(c)} /></span></Cell>
+            </Row>
           ))}
         </Table>
       </Card>
@@ -110,14 +110,14 @@ export function CountryList() {
             {rows.map((c) => {
               const own = cities.filter((x) => x.country === c.id);
               return (
-                <tr key={c.id}>
-                  <td className="font-semibold uppercase">{c.id}</td>
-                  <td className="w-[280px]"><Input aria-label={`ชื่อประเทศ ${c.id}`} value={c.name} onChange={(e) => change(c.id, { name: e.target.value })} className="h-10!" /></td>
-                  <td>{num(c.count)}</td>
-                  <td>{own.length || <span className="text-muted">ยังไม่มี</span>}</td>
-                  <td>{hotels.filter((h) => own.some((x) => x.id === h.city)).length || <span className="text-muted">ยังไม่มี</span>}</td>
-                  <td><Toggle on={c.on} onChange={(on) => change(c.id, { on })} label={`แสดง ${c.name}`} /></td>
-                </tr>
+                <Row key={c.id}>
+                  <Cell at={3} label="รหัส" className="font-semibold uppercase">{c.id}</Cell>
+                  <Cell at={1} span={2} className="md:w-[280px]"><Input aria-label={`ชื่อประเทศ ${c.id}`} value={c.name} onChange={(e) => change(c.id, { name: e.target.value })} className="h-10!" /></Cell>
+                  <Cell at={4} span={2} label="จำนวนที่พัก">{num(c.count)}</Cell>
+                  <Cell at={5} label="เมืองในระบบ">{own.length || <span className="text-muted">ยังไม่มี</span>}</Cell>
+                  <Cell at={6} span={2} label="ที่พักในระบบ">{hotels.filter((h) => own.some((x) => x.id === h.city)).length || <span className="text-muted">ยังไม่มี</span>}</Cell>
+                  <Cell at={2} end><Toggle on={c.on} onChange={(on) => change(c.id, { on })} label={`แสดง ${c.name}`} /></Cell>
+                </Row>
               );
             })}
           </Table>
@@ -149,12 +149,12 @@ export function Amenities() {
       <Card flush className="overflow-hidden">
         <Table min={680} head={["ลำดับ", "ชื่อที่แสดง", "ที่พักที่มี", "ให้ใช้เป็นตัวกรอง"]}>
           {amenities.map((a, i) => (
-            <tr key={a.id}>
-              <td className="w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={amenities} at={i} name={a.name} onChange={(next) => d.set({ amenities: next })} /></span></td>
-              <td><Input aria-label={`ชื่อของ ${a.id}`} value={a.name} onChange={(e) => change(a.id, { name: e.target.value })} className="h-10! max-w-[340px]" /></td>
-              <td>{hotels.filter((h) => h.amenities.includes(a.id)).length} แห่ง</td>
-              <td><Toggle on={a.filter} onChange={(filter) => change(a.id, { filter })} label={`ใช้ ${a.name} เป็นตัวกรอง`} /></td>
-            </tr>
+            <Row key={a.id}>
+              <Cell at={4} span={2} end className="md:w-[140px]"><span className="flex items-center gap-1"><span className="w-5 text-muted">{i + 1}</span><Mover list={amenities} at={i} name={a.name} onChange={(next) => d.set({ amenities: next })} /></span></Cell>
+              <Cell at={1} span={2}><Input aria-label={`ชื่อของ ${a.id}`} value={a.name} onChange={(e) => change(a.id, { name: e.target.value })} className="h-10! max-w-[340px]" /></Cell>
+              <Cell at={3} label="ที่พักที่มี">{hotels.filter((h) => h.amenities.includes(a.id)).length} แห่ง</Cell>
+              <Cell at={2} end><Toggle on={a.filter} onChange={(filter) => change(a.id, { filter })} label={`ใช้ ${a.name} เป็นตัวกรอง`} /></Cell>
+            </Row>
           ))}
         </Table>
       </Card>
@@ -184,13 +184,13 @@ export function ReviewList() {
             {rows.map((r) => {
               const on = !hidden.includes(r.key);
               return (
-                <tr key={r.key}>
-                  <td className="font-bold">{r.score.toFixed(1)}</td>
-                  <td className="max-w-[520px]"><span lang={r.lang}>{r.text}</span><span className="block text-[13px] text-muted">{r.author} · {r.when}</span></td>
-                  <td className="whitespace-nowrap">{providers[r.source].name}</td>
-                  <td><Badge tone={on ? "good" : "off"}>{on ? "แสดงอยู่" : "ซ่อนอยู่"}</Badge></td>
-                  <td><Toggle on={on} onChange={(v) => d.set({ hiddenReviews: v ? hidden.filter((k) => k !== r.key) : [...hidden, r.key] })} label="แสดงรีวิวนี้" /></td>
-                </tr>
+                <Row key={r.key}>
+                  <Cell at={1} className="font-bold max-md:text-[18px]">{r.score.toFixed(1)}</Cell>
+                  <Cell at={4} span={3} className="md:max-w-[520px]"><span lang={r.lang}>{r.text}</span><span className="block text-[13px] text-muted">{r.author} · {r.when}<span className="md:hidden"> · {providers[r.source].name}</span></span></Cell>
+                  <Cell at={5} className="whitespace-nowrap max-md:hidden">{providers[r.source].name}</Cell>
+                  <Cell at={2} end><Badge tone={on ? "good" : "off"}>{on ? "แสดงอยู่" : "ซ่อนอยู่"}</Badge></Cell>
+                  <Cell at={3} end><Toggle on={on} onChange={(v) => d.set({ hiddenReviews: v ? hidden.filter((k) => k !== r.key) : [...hidden, r.key] })} label="แสดงรีวิวนี้" /></Cell>
+                </Row>
               );
             })}
           </Table>

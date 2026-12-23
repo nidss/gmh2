@@ -3,7 +3,7 @@
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronDown, ExternalLink, Menu, Search, Trash2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type DragEvent, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { ProviderId } from "@/lib/data";
 import { addLog, type Area, type Level } from "@/lib/office";
@@ -150,14 +150,28 @@ export function Tabs({ items, value, onChange, label }: { items: [string, string
 /** ตารางเลื่อนแนวนอนเองเมื่อจอแคบ */
 export function Table({ head, children, min = 720 }: { head: ReactNode[]; children: ReactNode; min?: number }) {
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[14px]/[22px]" style={{ minWidth: min }}>
-        <thead className="border-y border-line bg-soft text-[13px]/[20px] text-muted">
+    <div className="relative overflow-x-auto border-line max-md:not-first:border-t">
+      <table role="table" className="w-full border-collapse text-left text-[14px]/[22px] max-md:block md:min-w-(--min)" style={{ "--min": `${min}px` } as CSSProperties}>
+        <thead className="border-y border-line bg-soft text-[13px]/[20px] text-muted max-md:hidden">
           <tr>{head.map((h, i) => <th key={i} scope="col" className="px-3 py-2.5 font-medium whitespace-nowrap first:pl-5 last:pr-5">{h}</th>)}</tr>
         </thead>
-        <tbody className="[&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-0 [&_td]:px-3 [&_td]:py-3 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">{children}</tbody>
+        <tbody role="rowgroup" className="max-md:block [&>tr]:border-b [&>tr]:border-line [&>tr:last-child]:border-0 md:[&_td]:px-3 md:[&_td]:py-3 md:[&_td:first-child]:pl-5 md:[&_td:last-child]:pr-5">{children}</tbody>
       </table>
     </div>
+  );
+}
+
+/** แถวของตาราง บนมือถือวางเป็นกริด 3 ช่อง ช่องขวาสุดกว้างเท่าสวิตช์หรือปุ่ม */
+export const Row = ({ children, className = "" }: { children: ReactNode; className?: string }) => <tr role="row" className={`max-md:grid max-md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3 max-md:gap-y-3 max-md:px-5 max-md:py-4 ${className}`}>{children}</tr>;
+
+const spans = { 1: "", 2: "max-md:col-span-2", 3: "max-md:col-span-3" };
+/** ช่องของตาราง: at คือลำดับบนมือถือ span คือจำนวนช่องกริดที่กิน label แทนหัวตารางที่ซ่อนไว้บนมือถือ */
+export function Cell({ at, span = 1, label, end = false, line = false, className = "", children }: { at: number; span?: 1 | 2 | 3; label?: ReactNode; /** ชิดขวาบนมือถือ */ end?: boolean; /** ชื่อกับค่าอยู่บรรทัดเดียวกัน */ line?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <td role="cell" style={{ order: at }} className={`max-md:min-w-0 ${spans[span]} ${end ? "max-md:justify-self-end" : ""} ${line ? "max-md:flex max-md:items-center max-md:justify-between max-md:gap-3" : ""} ${className}`}>
+      {label && <span className={`text-[13px]/[20px] font-normal text-muted md:hidden ${line ? "shrink-0" : "block"}`}>{label}</span>}
+      {children}
+    </td>
   );
 }
 
@@ -371,7 +385,7 @@ export function PhotoField({ label, id, error, contain = false, onChange }: { la
     <div role="group" aria-label={label} className="flex flex-col gap-1.5" {...up.drop}>
       <span className="text-[14px]/[22px] font-medium">{label}</span>
       {id ? (
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 max-[359px]:flex-wrap">
           <span className={`shrink-0 rounded-[9px] ${up.over ? "ring-2 ring-primary" : ""} ${contain ? "border border-line p-2.5" : ""}`}><Thumb id={id} className={contain ? "h-10 w-[126px] object-contain!" : "h-[84px] w-[126px]"} /></span>
           <span className="flex min-w-0 flex-col gap-1.5"><UploadInput up={up} label="อัปโหลดรูปใหม่" name={`อัปโหลดรูปใหม่ ${label}`} /><span className="text-[13px]/[20px] text-balance text-muted">{uploadHint}</span></span>
         </div>

@@ -12,7 +12,7 @@ import type { LoginId } from "@/lib/content";
 import { accessOf, addLog, areas, logStore, office, roleIds, roles, samplelog, type Admin, type Area, type Level, type Role } from "@/lib/office";
 import { site } from "@/lib/settings";
 import { toast } from "../ui";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, initial, Input, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
+import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, initial, Input, Page, PhotoField, RemoveButton, ResetButton, Row, SaveBar, SearchInput, Select, Table, TextArea, Toggle, useDraft, usePages } from "./ui";
 
 const Face = ({ name }: { name: string }) => <span className="grid size-10 shrink-0 place-items-center rounded-full bg-tint text-[15px] font-bold text-link">{initial(name)}</span>;
 const Person = ({ name, email }: { name: string; email: string }) => <span className="flex items-center gap-3"><Face name={name} /><span><span className="block text-[15px] font-medium">{name}</span><span className="text-[13px] text-muted">{email}</span></span></span>;
@@ -33,7 +33,7 @@ export function Members() {
         {rows.length ? (
           <Table min={780} head={["สมาชิก", "สมัครด้วย", "วันที่สมัคร", "ที่พักที่บันทึก", "สถานะ", "ใช้งานได้"]}>
             {rows.map((m) => (
-              <tr key={m.id}><td><Person name={m.name} email={m.email} /></td><td>{m.via}</td><td className="whitespace-nowrap">{m.joined}</td><td>{m.saved}</td><td><Badge tone={m.on ? "good" : "bad"}>{m.on ? "ใช้งานได้" : "ถูกระงับ"}</Badge></td><td><Toggle on={m.on} onChange={(on) => d.set({ members: members.map((x) => (x.id === m.id ? { ...x, on } : x)) })} label={`ให้ ${m.name} ใช้งานได้`} /></td></tr>
+              <Row key={m.id}><Cell at={1} span={2}><Person name={m.name} email={m.email} /></Cell><Cell at={3} label="สมัครด้วย">{m.via}</Cell><Cell at={4} span={2} label="วันที่สมัคร" className="whitespace-nowrap">{m.joined}</Cell><Cell at={5} label="ที่พักที่บันทึก">{m.saved}</Cell><Cell at={6} span={2} label="สถานะ"><Badge tone={m.on ? "good" : "bad"}>{m.on ? "ใช้งานได้" : "ถูกระงับ"}</Badge></Cell><Cell at={2} end><Toggle on={m.on} onChange={(on) => d.set({ members: members.map((x) => (x.id === m.id ? { ...x, on } : x)) })} label={`ให้ ${m.name} ใช้งานได้`} /></Cell></Row>
             ))}
           </Table>
         ) : <Empty>ไม่พบสมาชิก</Empty>}
@@ -60,13 +60,13 @@ export function AdminList() {
           {admins.map((a) => {
             const last = a.role === "owner" && owners === 1;
             return (
-              <tr key={a.id}>
-                <td><Person name={a.name} email={a.email} /></td>
-                <td className="w-[200px]"><Select aria-label={`บทบาทของ ${a.name}`} disabled={last} value={a.role} onChange={(e) => change(a.id, { role: e.target.value as Role })} options={roleOptions} /></td>
-                <td><Badge tone={states[a.status][0]}>{states[a.status][1]}</Badge></td>
-                <td className="text-muted">{a.seen}</td>
-                <td><span className="flex justify-end"><RemoveButton name={a.name} disabled={last} onClick={async () => { if (await confirm({ title: "ลบผู้ดูแลคนนี้?", text: `${a.name} จะเข้าหลังบ้านไม่ได้หลังกดบันทึก`, action: "ลบผู้ดูแล", danger: true })) d.set({ admins: admins.filter((x) => x.id !== a.id) }); }} /></span></td>
-              </tr>
+              <Row key={a.id}>
+                <Cell at={1} span={2}><Person name={a.name} email={a.email} /></Cell>
+                <Cell at={5} span={3} line label="บทบาท" className="md:w-[200px]"><Select aria-label={`บทบาทของ ${a.name}`} disabled={last} value={a.role} onChange={(e) => change(a.id, { role: e.target.value as Role })} options={roleOptions} className="max-md:max-w-[230px]" /></Cell>
+                <Cell at={3} label="สถานะ"><Badge tone={states[a.status][0]}>{states[a.status][1]}</Badge></Cell>
+                <Cell at={4} span={2} label="ใช้งานล่าสุด" className="md:text-muted">{a.seen}</Cell>
+                <Cell at={2} end><span className="flex justify-end"><RemoveButton name={a.name} disabled={last} onClick={async () => { if (await confirm({ title: "ลบผู้ดูแลคนนี้?", text: `${a.name} จะเข้าหลังบ้านไม่ได้หลังกดบันทึก`, action: "ลบผู้ดูแล", danger: true })) d.set({ admins: admins.filter((x) => x.id !== a.id) }); }} /></span></Cell>
+              </Row>
             );
           })}
         </Table>
@@ -139,12 +139,12 @@ export function Roles() {
       <Card flush className="overflow-hidden">
         <Table min={900} head={["ส่วนของระบบ", ...roleIds.map((r) => <span key={r} className="block py-1"><b className="block text-[14px] font-semibold text-ink">{roles[r].name}</b>{admins.filter((a) => a.role === r).length} คน</span>)]}>
           {(Object.keys(areas) as Area[]).map((a) => (
-            <tr key={a}>
-              <td className="w-[230px] text-[15px] font-medium">{areas[a]}</td>
-              {roleIds.map((r) => (
-                <td key={r}>{r === "owner" ? <LevelMark level={2} /> : <Select aria-label={`${areas[a]} ของ${roles[r].name}`} value={access[r][a]} onChange={(e) => d.set({ access: { ...access, [r]: { ...access[r], [a]: Number(e.target.value) as Level } } })} options={levels.map((l, i) => [`${i}`, l])} className="min-w-[138px]" />}</td>
+            <Row key={a}>
+              <Cell at={0} span={3} className="text-[15px] font-medium max-md:font-semibold md:w-[230px]">{areas[a]}</Cell>
+              {roleIds.map((r, i) => (
+                <Cell key={r} at={i + 1} span={3} line label={roles[r].name}>{r === "owner" ? <LevelMark level={2} /> : <Select aria-label={`${areas[a]} ของ${roles[r].name}`} value={access[r][a]} onChange={(e) => d.set({ access: { ...access, [r]: { ...access[r], [a]: Number(e.target.value) as Level } } })} options={levels.map((l, i) => [`${i}`, l])} className="min-w-[138px] max-md:max-w-[200px]" />}</Cell>
               ))}
-            </tr>
+            </Row>
           ))}
         </Table>
       </Card>
@@ -239,7 +239,7 @@ export function LogPage() {
         <div className="p-4"><Select free aria-label="ส่วนของระบบ" value={area} onChange={(e) => setArea(e.target.value)} className="w-[240px]!" options={[["", "ทุกส่วนของระบบ"], ...Object.entries(areas)]} /></div>
         {rows.length ? (
           <Table min={760} head={["เวลา", "ใคร", "ทำอะไร", "ส่วนของระบบ"]}>
-            {rows.map((l, i) => <tr key={i}><td className="whitespace-nowrap text-muted">{l.at}</td><td className="whitespace-nowrap">{l.who}</td><td className="font-medium">{l.what}</td><td>{areas[l.area]}</td></tr>)}
+            {rows.map((l, i) => <Row key={i} className="max-md:gap-y-1!"><Cell at={4} span={2} end className="whitespace-nowrap text-muted">{l.at}</Cell><Cell at={3} className="whitespace-nowrap">{l.who}</Cell><Cell at={1} span={3} className="font-medium max-md:text-[15px]">{l.what}</Cell><Cell at={2} span={3} className="max-md:text-muted">{areas[l.area]}</Cell></Row>)}
           </Table>
         ) : <Empty>ยังไม่มีการแก้ไขในส่วนนี้</Empty>}
         {pager}

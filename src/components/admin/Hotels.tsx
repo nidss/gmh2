@@ -10,7 +10,7 @@ import { addLog } from "@/lib/office";
 import { allReviews, site, type HotelData } from "@/lib/settings";
 import { ProviderLogo } from "../Brand";
 import { Checkbox, Stars, toast } from "../ui";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, UploadErrors, UploadInput, useDraft, usePages, useEditable, useUpload } from "./ui";
+import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, RemoveButton, ResetButton, Row, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, UploadErrors, UploadInput, useDraft, useEditable, usePages, useUpload } from "./ui";
 
 const HotelMap = dynamic(() => import("../HotelMap"), { ssr: false });
 const low = (h: HotelData) => (h.offers.length ? Math.min(...h.offers.map((o) => o.price)) : 0);
@@ -40,25 +40,25 @@ export function HotelList() {
       <Card flush>
         <div className="flex flex-wrap gap-2.5 p-4">
           <SearchInput label="ค้นหาชื่อที่พักหรือเมือง" value={text} onChange={setText} />
-          <Select free aria-label="เมือง" value={city} onChange={(e) => setCity(e.target.value)} className="w-[180px]!" options={[["", "ทุกเมือง"], ...cities.filter((c) => hotels.some((h) => h.city === c.id)).map((c): [string, string] => [c.id, c.name])]} />
-          <Select free aria-label="สถานะ" value={state} onChange={(e) => setState(e.target.value)} className="w-[150px]!" options={[["", "ทุกสถานะ"], ["on", "แสดงอยู่"], ["off", "ปิดอยู่"]]} />
+          <Select free aria-label="เมือง" value={city} onChange={(e) => setCity(e.target.value)} className="max-md:flex-1 max-md:basis-[45%] md:w-[180px]!" options={[["", "ทุกเมือง"], ...cities.filter((c) => hotels.some((h) => h.city === c.id)).map((c): [string, string] => [c.id, c.name])]} />
+          <Select free aria-label="สถานะ" value={state} onChange={(e) => setState(e.target.value)} className="max-md:flex-1 max-md:basis-[45%] md:w-[150px]!" options={[["", "ทุกสถานะ"], ["on", "แสดงอยู่"], ["off", "ปิดอยู่"]]} />
         </div>
         {rows.length ? (
           <Table min={860} head={["ที่พัก", "เว็บจอง", "ราคาต่ำสุด", "คะแนนรีวิว", "แสดงผล", <span key="a" className="sr-only">จัดการ</span>]}>
             {rows.map((h) => (
-              <tr key={h.id}>
-                <td>
+              <Row key={h.id}>
+                <Cell at={1} span={2}>
                   <span className="flex items-center gap-3">
                     <Thumb id={h.photo} />
-                    <span><span className="flex items-center gap-2 text-[15px]"><TextLink href={editUrl(h.id)}>{h.name}</TextLink><Stars n={h.stars} size={11} /></span><span className="text-muted">{cityName(h.city)}</span></span>
+                    <span><span className="flex flex-wrap items-center gap-x-2 text-[15px]"><TextLink href={editUrl(h.id)}>{h.name}</TextLink><Stars n={h.stars} size={11} /></span><span className="text-muted">{cityName(h.city)}</span></span>
                   </span>
-                </td>
-                <td><span className="flex items-center gap-2.5">{selling.some((x) => x.id === h.id) && <Badge tone="info">ดีลตรง</Badge>}{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
-                <td className="font-semibold whitespace-nowrap">{lowest(h) < Infinity ? baht(lowest(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</td>
-                <td className="whitespace-nowrap">{allReviews[h.id] ? <span className="flex items-center gap-1.5"><Star size={14} className="text-star" fill="currentColor" />{allReviews[h.id]!.score.toFixed(1)}</span> : <span className="text-muted">ยังไม่มี</span>}</td>
-                <td><Toggle on={h.on} onChange={(on) => change(h.id, { on })} label={`แสดง ${h.name} บนหน้าเว็บ`} /></td>
-                <td><span className="flex justify-end"><IconButton label={`แก้ไข ${h.name}`} onClick={() => router.push(editUrl(h.id))} disabled={d.dirty}><Pencil size={17} /></IconButton><RemoveButton name={h.name} onClick={() => remove(h)} /></span></td>
-              </tr>
+                </Cell>
+                <Cell at={3} span={3}><span className="flex flex-wrap items-center gap-2.5">{selling.some((x) => x.id === h.id) && <Badge tone="info">ดีลตรง</Badge>}{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></Cell>
+                <Cell at={4} label="ราคาต่ำสุด" className="font-semibold whitespace-nowrap">{lowest(h) < Infinity ? baht(lowest(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</Cell>
+                <Cell at={5} label="คะแนนรีวิว" className="whitespace-nowrap">{allReviews[h.id] ? <span className="flex items-center gap-1.5"><Star size={14} className="text-star" fill="currentColor" />{allReviews[h.id]!.score.toFixed(1)}</span> : <span className="text-muted">ยังไม่มี</span>}</Cell>
+                <Cell at={2} end><Toggle on={h.on} onChange={(on) => change(h.id, { on })} label={`แสดง ${h.name} บนหน้าเว็บ`} /></Cell>
+                <Cell at={6} end className="max-md:self-end"><span className="flex justify-end max-md:-mr-2"><IconButton label={`แก้ไข ${h.name}`} onClick={() => router.push(editUrl(h.id))} disabled={d.dirty}><Pencil size={17} /></IconButton><RemoveButton name={h.name} onClick={() => remove(h)} /></span></Cell>
+              </Row>
             ))}
           </Table>
         ) : <Empty>ไม่มีที่พักที่ตรงกับตัวกรอง</Empty>}
@@ -195,14 +195,14 @@ function Offers({ h, set, all }: Part) {
         {h.offers.length ? (
           <Table min={820} head={["เว็บจอง", "ห้อง", "ราคา (บาท)", "อาหารเช้า", "ยกเลิกฟรี", <span key="a" className="sr-only">จัดการ</span>]}>
             {h.offers.map((o, i) => (
-              <tr key={o.id}>
-                <td className="w-[190px]"><Select aria-label={`เว็บจองของข้อเสนอที่ ${i + 1}`} value={o.provider} onChange={(e) => change(i, { provider: e.target.value as ProviderId })} options={all.providers.map((p) => [p.id, p.on ? p.name : `${p.name} (ปิดอยู่)`])} /></td>
-                <td><Input aria-label={`ห้องของข้อเสนอที่ ${i + 1}`} value={o.room} onChange={(e) => change(i, { room: e.target.value })} /></td>
-                <td className="w-[150px]"><Input aria-label={`ราคาของข้อเสนอที่ ${i + 1}`} inputMode="numeric" value={o.price || ""} onChange={(e) => change(i, { price: Number(e.target.value.replace(/\D/g, "")) })} className="text-right" /></td>
-                <td><Checkbox label="รวม" disabled={!ok} checked={o.breakfast} onChange={() => change(i, { breakfast: !o.breakfast })} /></td>
-                <td><Checkbox label="ได้" disabled={!ok} checked={o.freeCancel} onChange={() => change(i, { freeCancel: !o.freeCancel })} /></td>
-                <td><span className="flex justify-end"><RemoveButton name={`ข้อเสนอที่ ${i + 1}`} onClick={() => set({ offers: h.offers.filter((_, k) => k !== i) })} /></span></td>
-              </tr>
+              <Row key={o.id}>
+                <Cell at={1} span={2} className="md:w-[190px]"><Select aria-label={`เว็บจองของข้อเสนอที่ ${i + 1}`} value={o.provider} onChange={(e) => change(i, { provider: e.target.value as ProviderId })} options={all.providers.map((p) => [p.id, p.on ? p.name : `${p.name} (ปิดอยู่)`])} /></Cell>
+                <Cell at={3} span={3}><Input aria-label={`ห้องของข้อเสนอที่ ${i + 1}`} value={o.room} onChange={(e) => change(i, { room: e.target.value })} /></Cell>
+                <Cell at={4} label="ราคา (บาท)" className="max-md:self-start md:w-[150px]"><Input aria-label={`ราคาของข้อเสนอที่ ${i + 1}`} inputMode="numeric" value={o.price || ""} onChange={(e) => change(i, { price: Number(e.target.value.replace(/\D/g, "")) })} className="max-md:mt-1 md:text-right" /></Cell>
+                <Cell at={5} label="อาหารเช้า" className="max-md:self-start"><Checkbox label="รวม" disabled={!ok} checked={o.breakfast} onChange={() => change(i, { breakfast: !o.breakfast })} /></Cell>
+                <Cell at={6} label="ยกเลิกฟรี" className="max-md:self-start"><Checkbox label="ได้" disabled={!ok} checked={o.freeCancel} onChange={() => change(i, { freeCancel: !o.freeCancel })} /></Cell>
+                <Cell at={2} end><span className="flex justify-end"><RemoveButton name={`ข้อเสนอที่ ${i + 1}`} onClick={() => set({ offers: h.offers.filter((_, k) => k !== i) })} /></span></Cell>
+              </Row>
             ))}
           </Table>
         ) : <Empty>ยังไม่มีราคาจากเว็บจอง ที่พักจะแสดงบนหน้าเว็บเมื่อมีข้อเสนออย่างน้อย 1 รายการ หรือมีสัญญาที่เปิดขาย</Empty>}

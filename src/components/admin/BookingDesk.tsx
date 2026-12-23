@@ -12,7 +12,7 @@ import { site } from "@/lib/settings";
 import { guestText } from "@/lib/store";
 import { cancelText, Facts, PriceLines, StatusBadge, Timeline } from "../booking/parts";
 import { card, Checkbox, toast } from "../ui";
-import { Access, button, Card, confirm, EditButton, Empty, Field, Modal, Page, SearchInput, Select, Table, Tabs, TextLink, useEditable, usePages } from "./ui";
+import { Access, button, Card, Cell, confirm, EditButton, Empty, Field, Modal, Page, Row, SearchInput, Select, Table, Tabs, TextLink, useEditable, usePages } from "./ui";
 
 // การจองของโรงแรมที่ดีลตรง side = "hotel" คือหน้าของโรงแรม "team" คือหลังบ้านของเรา
 type Side = "hotel" | "team";
@@ -212,14 +212,14 @@ export function IncomeTable({ list, url }: { list: Booking[]; url: (id: string) 
       {list.map((b) => {
         const m = money(b);
         return (
-          <tr key={b.id}>
-            <td><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}</span></td>
-            <td className="whitespace-nowrap">{formatDate(b.checkOut)}</td>
-            <td><StatusBadge b={b} /></td>
-            <td className="text-right">{baht(m.base, 0)}</td>
-            <td className="text-right whitespace-nowrap text-muted">−{baht(m.fee, 0)} ({b.commission}%)</td>
-            <td className="text-right font-semibold">{baht(m.net, 0)}</td>
-          </tr>
+          <Row key={b.id}>
+            <Cell at={1} span={2}><TextLink href={url(b.id)}>{b.id}</TextLink><span className="block text-muted">{b.guest.name}<span className="md:hidden"> · เช็กเอาต์ {formatDate(b.checkOut)}</span></span></Cell>
+            <Cell at={6} className="whitespace-nowrap max-md:hidden">{formatDate(b.checkOut)}</Cell>
+            <Cell at={2} end className="max-md:self-start"><StatusBadge b={b} /></Cell>
+            <Cell at={3} label="ยอดจอง" className="md:text-right">{baht(m.base, 0)}</Cell>
+            <Cell at={4} label="ค่าคอมมิชชัน" className="whitespace-nowrap text-muted md:text-right">−{baht(m.fee, 0)} ({b.commission}%)</Cell>
+            <Cell at={5} end label="โรงแรมได้รับ" className="text-right font-semibold">{baht(m.net, 0)}</Cell>
+          </Row>
         );
       })}
     </Table>

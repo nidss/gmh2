@@ -10,7 +10,7 @@ import { addLog } from "@/lib/office";
 import { site } from "@/lib/settings";
 import { toast } from "../ui";
 import { BookingDetail, BookingList, IncomeTable, sumNet, Tiles, useHotelName } from "./BookingDesk";
-import { Badge, button, Card, confirm, EditButton, Empty, Field, Input, Modal, Page, SaveBar, SearchInput, Select, Table, TextArea, TextLink, Thumb, useDraft } from "./ui";
+import { Badge, button, Card, Cell, confirm, EditButton, Empty, Field, Input, Modal, Page, Row, SaveBar, SearchInput, Select, Table, TextArea, TextLink, Thumb, useDraft } from "./ui";
 
 // ฝั่งทีมงานของโรงแรมที่ดีลตรง: ทำสัญญา เชิญ ตรวจก่อนเปิดขาย ดูการจองทุกโรงแรม และโอนเงิน
 
@@ -41,15 +41,15 @@ export function DealList() {
             {found.map((d) => {
               const own = list.filter((b) => b.hotel === d.id);
               return (
-                <tr key={d.id}>
-                  <td><span className="flex items-center gap-3"><Thumb id={hotels.find((h) => h.id === d.id)?.photo ?? ""} /><span><span className="block text-[15px]"><TextLink href={editUrl(d.id)}>{name(d.id)}</TextLink></span><span className="text-muted">{d.contact.name}</span></span></span></td>
-                  <td><Badge tone={dealNames[d.status].tone}>{dealNames[d.status].name}</Badge></td>
-                  <td>{d.commission}%</td>
-                  <td>{d.rooms.filter((r) => r.on).length || "ยังไม่มี"}</td>
-                  <td>{own.filter((b) => b.status === "pending").length}</td>
-                  <td className="font-semibold whitespace-nowrap">{baht(sumNet(own.filter((b) => money(b).due)), 0)}</td>
-                  <td className="whitespace-nowrap">{formatDate(d.end)}</td>
-                </tr>
+                <Row key={d.id}>
+                  <Cell at={1} span={3}><span className="flex items-center gap-3"><Thumb id={hotels.find((h) => h.id === d.id)?.photo ?? ""} /><span><span className="block text-[15px]"><TextLink href={editUrl(d.id)}>{name(d.id)}</TextLink></span><span className="text-muted">{d.contact.name}</span></span></span></Cell>
+                  <Cell at={2} label="สถานะ"><Badge tone={dealNames[d.status].tone}>{dealNames[d.status].name}</Badge></Cell>
+                  <Cell at={3} span={2} label="ค่าคอมมิชชัน">{d.commission}%</Cell>
+                  <Cell at={4} label="ห้องที่เปิดขาย">{d.rooms.filter((r) => r.on).length || "ยังไม่มี"}</Cell>
+                  <Cell at={5} span={2} label="รอรับ">{own.filter((b) => b.status === "pending").length}</Cell>
+                  <Cell at={6} label="รอโอน" className="font-semibold whitespace-nowrap">{baht(sumNet(own.filter((b) => money(b).due)), 0)}</Cell>
+                  <Cell at={7} span={2} label="สิ้นสุดสัญญา" className="whitespace-nowrap">{formatDate(d.end)}</Cell>
+                </Row>
               );
             })}
           </Table>
@@ -176,7 +176,7 @@ export function DealEdit() {
           <Card title={`ห้องและราคา (${deal.rooms.length})`} about="โรงแรมเป็นคนตั้งและแก้เอง" flush>
             {deal.rooms.length ? (
               <Table min={600} head={["ห้อง", "ราคาปกติ", "ศุกร์และเสาร์", "จำนวน", "สถานะ"]}>
-                {deal.rooms.map((r) => <tr key={r.id}><td><span className="flex items-center gap-3"><Thumb id={r.photo} className="size-10" /><span className="font-medium">{r.name}</span></span></td><td>{baht(r.price, 0)}</td><td>{baht(r.weekend, 0)}</td><td className="whitespace-nowrap">{r.units} ห้อง</td><td><Badge tone={r.on ? "good" : "off"}>{r.on ? "เปิดขาย" : "ปิดอยู่"}</Badge></td></tr>)}
+                {deal.rooms.map((r) => <Row key={r.id}><Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={r.photo} className="size-10" /><span className="font-medium">{r.name}</span></span></Cell><Cell at={3} label="ราคาปกติ">{baht(r.price, 0)}</Cell><Cell at={4} label="ศุกร์และเสาร์">{baht(r.weekend, 0)}</Cell><Cell at={5} label="จำนวน" className="whitespace-nowrap">{r.units} ห้อง</Cell><Cell at={2} end><Badge tone={r.on ? "good" : "off"}>{r.on ? "เปิดขาย" : "ปิดอยู่"}</Badge></Cell></Row>)}
               </Table>
             ) : <Empty>โรงแรมยังไม่ได้เพิ่มห้อง</Empty>}
           </Card>

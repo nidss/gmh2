@@ -61,7 +61,7 @@ function NoAccess() {
       <div className="flex flex-1 flex-col items-center justify-center gap-3 py-24 text-center">
         <span className="grid size-16 place-items-center rounded-full bg-tint text-link"><Lock size={28} /></span>
         <h2 className="mt-2 text-[20px]/[30px] font-bold">บทบาทของคุณเข้าหน้านี้ไม่ได้</h2>
-        <p className="max-w-[400px] text-[15px]/[24px] text-muted">ถ้าต้องใช้หน้านี้ ให้ขอเจ้าของเว็บเปลี่ยนบทบาทหรือเปิดสิทธิ์ให้</p>
+        <p className="max-w-[400px] text-[15px]/[24px] text-balance text-muted">ถ้าต้องใช้หน้านี้ ให้ขอเจ้าของเว็บเปลี่ยนบทบาทหรือเปิดสิทธิ์ให้</p>
         <Link href="/th/admin" className={`${button.primary} mt-3`}>กลับไปหน้าภาพรวม</Link>
       </div>
     </Page>

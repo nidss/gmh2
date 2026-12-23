@@ -13,7 +13,7 @@ import { office } from "@/lib/office";
 import { library, photoOf, site, type HotelData, type LegalData, type PhotoItem } from "@/lib/settings";
 import { useUploads } from "@/lib/uploads";
 import { contactLogos } from "../Footer";
-import { Badge, Card, confirm, EditButton, Empty, Field, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
+import { Badge, Card, Cell, confirm, EditButton, Empty, Field, Input, Modal, Mover, Page, PhotoField, RemoveButton, ResetButton, Row, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, useEditable, usePages } from "./ui";
 
 const row = "flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-0";
 
@@ -52,9 +52,9 @@ export function HomePage() {
             <li key={s.id} className={row}>
               <span className="w-5 text-[14px] text-muted">{i + 1}</span>
               <Mover list={home.sections} at={i} name={s.title} onChange={(sections) => set({ sections })} />
-              <Input aria-label={`หัวข้อส่วนที่ ${i + 1}`} value={s.title} onChange={(e) => set({ sections: home.sections.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })} className="flex-1 basis-[240px]" />
-              <span className="w-[92px] text-[14px]">{sub[s.id] && <TextLink href={sub[s.id]}>แก้เนื้อหา</TextLink>}</span>
-              <span className="ml-auto"><Toggle on={s.on} onChange={(on) => set({ sections: home.sections.map((x) => (x.id === s.id ? { ...x, on } : x)) })} label={`แสดงส่วน ${s.title}`} /></span>
+              <Input aria-label={`หัวข้อส่วนที่ ${i + 1}`} value={s.title} onChange={(e) => set({ sections: home.sections.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })} className="flex-1 basis-[240px] max-md:order-1" />
+              <span className="text-[14px] max-md:ml-auto md:w-[92px]">{sub[s.id] && <TextLink href={sub[s.id]}>แก้เนื้อหา</TextLink>}</span>
+              <span className="md:ml-auto"><Toggle on={s.on} onChange={(on) => set({ sections: home.sections.map((x) => (x.id === s.id ? { ...x, on } : x)) })} label={`แสดงส่วน ${s.title}`} /></span>
             </li>
           ))}
         </ul>
@@ -289,10 +289,10 @@ export function Languages() {
       <Card title="คำแปล" flush className="overflow-hidden">
         <Table min={760} head={["ไทย", "English", <span key="zh" lang="zh-Hans">简体中文</span>]}>
           {list.map((w) => (
-            <tr key={w.id}>
-              <td className="w-[28%] font-medium">{w.th}</td>
-              {(["en", "zh"] as const).map((k) => <td key={k}><Input aria-label={`${w.th} ภาษา${k === "en" ? "อังกฤษ" : "จีน"}`} lang={k === "en" ? "en" : "zh-Hans"} placeholder="ยังไม่แปล" value={w[k]} onChange={(e) => words.set({ words: list.map((x) => (x.id === w.id ? { ...x, [k]: e.target.value } : x)) })} className="h-10!" /></td>)}
-            </tr>
+            <Row key={w.id}>
+              <Cell at={0} span={3} className="font-medium max-md:text-[15px] md:w-[28%]">{w.th}</Cell>
+              {(["en", "zh"] as const).map((k, i) => <Cell key={k} at={i + 1} span={3} line label={k === "en" ? "English" : <span lang="zh-Hans">简体中文</span>}><Input aria-label={`${w.th} ภาษา${k === "en" ? "อังกฤษ" : "จีน"}`} lang={k === "en" ? "en" : "zh-Hans"} placeholder="ยังไม่แปล" value={w[k]} onChange={(e) => words.set({ words: list.map((x) => (x.id === w.id ? { ...x, [k]: e.target.value } : x)) })} className="h-10! max-md:max-w-[230px]" /></Cell>)}
+            </Row>
           ))}
         </Table>
       </Card>

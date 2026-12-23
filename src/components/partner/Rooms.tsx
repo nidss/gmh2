@@ -4,7 +4,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { baht, hotelHref } from "@/lib/data";
 import { useBookings, type Deal, type Room } from "@/lib/direct";
-import { Card, confirm, EditButton, Empty, Field, IconButton, Input, Page, PhotoField, RemoveButton, SaveBar, Select, Table, TextLink, Thumb, Toggle } from "../admin/ui";
+import { Card, Cell, confirm, EditButton, Empty, Field, IconButton, Input, Page, PhotoField, RemoveButton, Row, SaveBar, Select, Table, TextLink, Thumb, Toggle } from "../admin/ui";
 import { toast } from "../ui";
 import { useDeal } from "./deal";
 
@@ -26,14 +26,14 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
         {deal.rooms.length ? (
           <Table min={820} head={["ห้อง", "ราคาปกติ", "ศุกร์และเสาร์", "จำนวน", "เปิดขาย", <span key="a" className="sr-only">จัดการ</span>]}>
             {deal.rooms.map((r) => (
-              <tr key={r.id}>
-                <td><span className="flex items-center gap-3"><Thumb id={r.photo} /><span><span className="block text-[15px]"><TextLink href={roomUrl(r.id)}>{r.name}</TextLink></span><span className="block text-muted">{r.beds} · {r.guests} คน</span><span className="block text-muted md:hidden">{baht(r.price, 0)} · {r.units} ห้อง · {r.on ? "เปิดขาย" : "ปิดอยู่"}</span></span></span></td>
-                <td className="font-semibold">{baht(r.price, 0)}</td>
-                <td className="font-semibold">{baht(r.weekend, 0)}</td>
-                <td className="whitespace-nowrap">{r.units} ห้อง</td>
-                <td><Toggle on={r.on} onChange={(on) => set({ rooms: deal.rooms.map((x) => (x.id === r.id ? { ...x, on } : x)) })} label={`เปิดขาย ${r.name}`} /></td>
-                <td><span className="flex justify-end"><IconButton label={`แก้ไข ${r.name}`} disabled={draft.dirty} onClick={() => router.push(roomUrl(r.id))}><Pencil size={17} /></IconButton><RemoveButton name={r.name} onClick={() => remove(r)} /></span></td>
-              </tr>
+              <Row key={r.id}>
+                <Cell at={1} span={2}><span className="flex items-center gap-3"><Thumb id={r.photo} /><span><span className="block text-[15px]"><TextLink href={roomUrl(r.id)}>{r.name}</TextLink></span><span className="block text-muted">{r.beds} · {r.guests} คน</span><span className="block text-muted md:hidden">{r.units} ห้องต่อคืน</span></span></span></Cell>
+                <Cell at={3} label="ราคาปกติ" className="font-semibold">{baht(r.price, 0)}</Cell>
+                <Cell at={4} label="ศุกร์และเสาร์" className="font-semibold">{baht(r.weekend, 0)}</Cell>
+                <Cell at={6} className="whitespace-nowrap max-md:hidden">{r.units} ห้อง</Cell>
+                <Cell at={2} end><Toggle on={r.on} onChange={(on) => set({ rooms: deal.rooms.map((x) => (x.id === r.id ? { ...x, on } : x)) })} label={`เปิดขาย ${r.name}`} /></Cell>
+                <Cell at={5} end><span className="flex justify-end max-md:-mr-2"><IconButton label={`แก้ไข ${r.name}`} disabled={draft.dirty} onClick={() => router.push(roomUrl(r.id))}><Pencil size={17} /></IconButton><RemoveButton name={r.name} onClick={() => remove(r)} /></span></Cell>
+              </Row>
             ))}
           </Table>
         ) : <Empty>ยังไม่มีห้อง เพิ่มห้องแรกเพื่อเริ่มตั้งราคา</Empty>}
