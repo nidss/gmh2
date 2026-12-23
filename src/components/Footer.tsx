@@ -15,7 +15,7 @@ export function FooterBar() {
   return (
     <footer className="border-t border-line bg-white">
       <div className="mx-auto flex min-h-[74px] max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 text-[14px]/[21.7px] text-muted md:px-8 xl:px-20">
-        <div className="flex flex-wrap gap-x-[18px] gap-y-1">
+        <div className="flex flex-wrap gap-x-[11px] gap-y-1 md:gap-x-[18px]">
           <span>© 2026 {content.general.name}</span>
           <a href={`${base}/th/admin/`} className="hover:text-link">Admin</a>
           <a href={`${base}/th/partner/`} className="hover:text-link">สำหรับโรงแรม</a>
