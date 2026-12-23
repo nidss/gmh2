@@ -27,7 +27,7 @@ export function RoomList({ deal: { id } }: { deal: Deal }) {
           <Table min={820} head={["ห้อง", "ราคาปกติ", "ศุกร์และเสาร์", "จำนวน", "เปิดขาย", <span key="a" className="sr-only">จัดการ</span>]}>
             {deal.rooms.map((r) => (
               <tr key={r.id}>
-                <td><span className="flex items-center gap-3"><Thumb id={r.photo} /><span><span className="block text-[15px]"><TextLink href={roomUrl(r.id)}>{r.name}</TextLink></span><span className="text-muted">{r.beds} · {r.guests} คน</span></span></span></td>
+                <td><span className="flex items-center gap-3"><Thumb id={r.photo} /><span><span className="block text-[15px]"><TextLink href={roomUrl(r.id)}>{r.name}</TextLink></span><span className="block text-muted">{r.beds} · {r.guests} คน</span><span className="block text-muted md:hidden">{baht(r.price, 0)} · {r.units} ห้อง · {r.on ? "เปิดขาย" : "ปิดอยู่"}</span></span></span></td>
                 <td className="font-semibold">{baht(r.price, 0)}</td>
                 <td className="font-semibold">{baht(r.weekend, 0)}</td>
                 <td className="whitespace-nowrap">{r.units} ห้อง</td>

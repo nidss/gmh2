@@ -22,7 +22,9 @@ export function HotelList() {
   const d = useDraft(site, ["hotels"], "แก้รายการที่พัก");
   const { cities, providers } = site.merge(site.store.use());
   const { hotels } = d.value;
-  const selling = direct.merge(direct.store.use()).deals.filter((x) => x.status === "live").map((x) => x.id);
+  const selling = direct.merge(direct.store.use()).deals.filter((x) => x.status === "live");
+  // รวมราคาห้องของโรงแรมที่ดีลตรงด้วย เพราะผู้ใช้เห็นราคานั้นเป็นราคาต่ำสุดได้
+  const lowest = (h: HotelData) => Math.min(...h.offers.map((o) => o.price), ...(selling.find((x) => x.id === h.id)?.rooms ?? []).filter((x) => x.on).map((x) => x.price));
   const [text, setText] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
@@ -51,8 +53,8 @@ export function HotelList() {
                     <span><span className="flex items-center gap-2 text-[15px]"><TextLink href={editUrl(h.id)}>{h.name}</TextLink><Stars n={h.stars} size={11} /></span><span className="text-muted">{cityName(h.city)}</span></span>
                   </span>
                 </td>
-                <td><span className="flex items-center gap-2.5">{selling.includes(h.id) && <Badge tone="info">ดีลตรง</Badge>}{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
-                <td className="font-semibold whitespace-nowrap">{h.offers.length ? baht(low(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</td>
+                <td><span className="flex items-center gap-2.5">{selling.some((x) => x.id === h.id) && <Badge tone="info">ดีลตรง</Badge>}{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
+                <td className="font-semibold whitespace-nowrap">{lowest(h) < Infinity ? baht(lowest(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</td>
                 <td className="whitespace-nowrap">{allReviews[h.id] ? <span className="flex items-center gap-1.5"><Star size={14} className="text-star" fill="currentColor" />{allReviews[h.id]!.score.toFixed(1)}</span> : <span className="text-muted">ยังไม่มี</span>}</td>
                 <td><Toggle on={h.on} onChange={(on) => change(h.id, { on })} label={`แสดง ${h.name} บนหน้าเว็บ`} /></td>
                 <td><span className="flex justify-end"><IconButton label={`แก้ไข ${h.name}`} onClick={() => router.push(editUrl(h.id))} disabled={d.dirty}><Pencil size={17} /></IconButton><RemoveButton name={h.name} onClick={() => remove(h)} /></span></td>
