@@ -3,12 +3,14 @@ export type Block = string | (string | [string, string])[];
 export type Legal = {
   title: string;
   intro: string;
+  updated: string;
   other: { label: string; href: string };
   sections: { title: string; blocks: Block[] }[];
 };
 
-export const privacy: Legal = {
+export let privacy: Legal = {
   title: "นโยบายความเป็นส่วนตัว",
+  updated: "22 ธันวาคม 2569",
   intro:
     'บริษัท โก มอร์ ฮับ จำกัด ("เรา") เป็นผู้ควบคุมข้อมูลส่วนบุคคลของผู้ใช้เว็บไซต์ Go More Hub ตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 นโยบายนี้อธิบายว่าเราเก็บข้อมูลอะไร ใช้ทำอะไร ส่งต่อให้ใคร และคุณมีสิทธิอะไรบ้าง',
   other: { label: "ข้อตกลงการใช้งาน", href: "/th/terms-of-service" },
@@ -91,8 +93,9 @@ export const privacy: Legal = {
   ],
 };
 
-export const terms: Legal = {
+export let terms: Legal = {
   title: "ข้อตกลงการใช้งาน",
+  updated: "22 ธันวาคม 2569",
   intro:
     'ข้อตกลงนี้ทำขึ้นระหว่างคุณกับบริษัท โก มอร์ ฮับ จำกัด ("เรา") ผู้ให้บริการเว็บไซต์ Go More Hub เมื่อใช้เว็บไซต์หรือสร้างบัญชี ถือว่าคุณยอมรับข้อตกลงนี้และนโยบายความเป็นส่วนตัว หากไม่ยอมรับ โปรดหยุดใช้บริการ',
   other: { label: "นโยบายความเป็นส่วนตัว", href: "/th/privacy-policy" },
@@ -156,3 +159,9 @@ export const terms: Legal = {
     { title: "ติดต่อเรา", blocks: ["มีคำถามเกี่ยวกับข้อตกลงนี้ ส่งอีเมลมาที่ info@gomorehub.com"] },
   ],
 };
+
+export function setLegal(next: { privacy: Legal; terms: Legal }) {
+  // ต้องกำหนดทีละตัว เพราะ Turbopack ไม่ส่งค่าใหม่ออกไปถ้ากำหนดแบบ destructuring
+  privacy = next.privacy;
+  terms = next.terms;
+}

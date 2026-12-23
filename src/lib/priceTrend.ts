@@ -1,4 +1,4 @@
-import { getHotel, minPrice, type Hotel } from "./data";
+import { defaultHotels, minPrice, type Hotel } from "./data";
 
 // ราคาย้อนหลังตัวอย่าง เก็บเป็น [กี่วันก่อน, ราคาต่ำสุดต่อคืน] แล้วเติมวันที่เหลือตามเส้นโค้ง
 // ต่อข้อมูลจริงเมื่อไร ให้ priceHistory คืนราคาต่ำสุดที่เก็บไว้ของแต่ละวันแทน
@@ -17,8 +17,10 @@ const sameShape: Record<string, string> = {
 };
 function pastOf(hotel: Hotel) {
   if (past[hotel.id]) return past[hotel.id];
-  const like = sameShape[hotel.id];
-  const scale = (hotel.yesterday ?? minPrice(hotel)) / (getHotel(like)!.yesterday ?? minPrice(getHotel(like)!));
+  // ที่พักที่เพิ่มจากหลังบ้านไม่มีในตาราง ยืมของ hotel-5
+  const like = sameShape[hotel.id] ?? "hotel-5";
+  const shape = defaultHotels.find((h) => h.id === like)!;
+  const scale = (hotel.yesterday ?? minPrice(hotel)) / (shape.yesterday ?? minPrice(shape));
   return past[like].map(([ago, price]) => [ago, Math.round((price * scale) / 10) * 10]);
 }
 

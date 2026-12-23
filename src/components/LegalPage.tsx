@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { Legal } from "@/lib/legal";
+import { content } from "@/lib/content";
+import { privacy, terms } from "@/lib/legal";
 import { Crumbs, link } from "./ui";
 
-export function LegalPage({ doc }: { doc: Legal }) {
+export function LegalPage({ id }: { id: "privacy" | "terms" }) {
+  const doc = id === "privacy" ? privacy : terms;
   const [active, setActive] = useState(0);
 
   // ไฮไลต์หัวข้อล่าสุดที่เลื่อนผ่านขอบบนของจอ
@@ -27,7 +29,7 @@ export function LegalPage({ doc }: { doc: Legal }) {
         <Crumbs gap={9} items={[{ label: "หน้าแรก", href: "/th" }, { label: doc.title }]} />
         <div className="pt-[22px] pb-8">
           <h1 className="text-[30px]/[44px] font-bold md:text-[38px]/[54px]">{doc.title}</h1>
-          <p className="mt-1.5 text-[15px]/[24px] text-muted">Go More Hub โดย บริษัท โก มอร์ ฮับ จำกัด · อัปเดตล่าสุด 22 ธันวาคม 2569</p>
+          <p className="mt-1.5 text-[15px]/[24px] text-muted">{content.general.name} โดย บริษัท โก มอร์ ฮับ จำกัด · อัปเดตล่าสุด {doc.updated}</p>
         </div>
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <nav aria-label="ในหน้านี้" className="flex w-full flex-col gap-1 lg:sticky lg:top-6 lg:w-[320px]">

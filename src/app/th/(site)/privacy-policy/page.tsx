@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: privacy.title };
 export default function Page() {
   return (
     <>
-      <LegalPage doc={privacy} />
+      <LegalPage id="privacy" />
       <FooterLinks />
     </>
   );

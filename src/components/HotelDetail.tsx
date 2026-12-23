@@ -4,7 +4,7 @@ import { ArrowUpRight, Building2, Check, ChevronDown, ChevronRight, Clock, MapPi
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { amenityNames, baht, bestPerProvider, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
+import { amenityNames, baht, bestPerProvider, hotelHref, hotels, minPrice, providers, type Amenity, type Hotel, type Offer } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { getCity, placeCrumbs } from "@/lib/places";
 import { addRecent, draftStore, searchStore, stay } from "@/lib/store";
@@ -205,7 +205,7 @@ export function HotelDetail({ hotel }: { hotel: Hotel }) {
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {nearby.map((h) => (
-            <Link key={h.id} href={`/th/hotels/${h.id}`} className={`${card} group overflow-hidden rounded-2xl transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.1)]`}>
+            <Link key={h.id} href={hotelHref(h.id)} className={`${card} group overflow-hidden rounded-2xl transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.1)]`}>
               <Image src={h.photo} alt={h.name} className="h-[190px] w-full object-cover" />
               <div className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
                 <h3 className="text-[17px]/[26px] font-bold group-hover:text-link">{h.name}</h3>

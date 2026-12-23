@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import cn from "@/assets/flags/cn.svg";
 import th from "@/assets/flags/th.svg";
 import us from "@/assets/flags/us.svg";
+import { content } from "@/lib/content";
 import { Logo } from "./Brand";
 import { openLogin } from "./LoginDialog";
 import { useDismiss } from "./SearchFields";
@@ -40,7 +41,7 @@ function LanguageMenu() {
       </button>
       {open && (
         <ul id="language-list" aria-label="ภาษา" className="absolute top-[calc(100%+8px)] right-0 z-50 w-52 animate-[pop-in_.15s_ease-out] rounded-2xl border border-line bg-white p-2 shadow-[0_16px_38px_rgba(16,52,68,.18)]">
-          {languages.map(({ id, name, thai, flag }) => (
+          {languages.filter((l) => l.id === current || content.languages.some((x) => x.id === l.id && x.on)).map(({ id, name, thai, flag }) => (
             <li key={id}>
               <button type="button" aria-current={id === current ? "true" : undefined} onClick={() => pick(id, thai)} className={`flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] hover:bg-soft ${id === current ? "font-semibold text-link" : ""}`}>
                 <Image src={flag} alt="" width={24} height={18} className="shrink-0 rounded-[3px] ring-1 ring-black/10" />

@@ -4,35 +4,37 @@ import { ArrowLeftRight, ArrowRight, CalendarDays, ChevronDown, ChevronRight, Ex
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import hero from "@/assets/photos/hero.webp";
+import { useState, type ComponentType, type ReactNode } from "react";
 import styleFamily from "@/assets/photos/style-family.webp";
 import stylePet from "@/assets/photos/style-pet.webp";
 import stylePool from "@/assets/photos/style-pool.webp";
 import styleSea from "@/assets/photos/style-sea.webp";
-import { baht, bestPerProvider, dropPercent, getHotel, hotels, minPrice, providerIds, type Hotel } from "@/lib/data";
+import { content, sectionTitle, type SectionId } from "@/lib/content";
+import { amenityNames, baht, bestPerProvider, dropPercent, getHotel, hotelHref, hotels, minPrice, providerIds, type Hotel } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { getCity, placeText, popularCities, type City } from "@/lib/places";
+import { photoOf } from "@/lib/settings";
 import { commitSearch, defaultSearch, draftStore, guestText, historyStore, recentStore, searchStore, stay, type Search as SearchValue } from "@/lib/store";
 import { useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CityField, DateField, GuestField, Text } from "./SearchFields";
 import { btn, card, Checkbox, link, SaveButton, Stars } from "./ui";
 
-const quick = [["breakfast", "รวมอาหารเช้า"], ["cancel", "ยกเลิกฟรี"], ["pool", "สระว่ายน้ำ"], ["parking", "ที่จอดรถ"]];
-const quickMore = [["wifi", "Wi-Fi ฟรี"], ["beach", "ติดทะเล"], ["restaurant", "ห้องอาหาร"], ["family", "เหมาะสำหรับครอบครัว"], ["pets", "รับสัตว์เลี้ยง"]];
+const quick = ["breakfast", "cancel", "pool", "parking"];
+const quickMore = ["wifi", "beach", "restaurant", "family", "pets"];
+const quickName = (id: string) => ({ breakfast: "รวมอาหารเช้า", cancel: "ยกเลิกฟรี" })[id] ?? amenityNames[id as keyof typeof amenityNames];
+
+const parts: Record<SectionId, ComponentType> = { resume: Resume, destinations: Destinations, recommended: Recommended, styles: Styles, how: HowItWorks, faq: Faq };
 
 export function Home() {
   return (
     <main className="bg-canvas">
       <div className="wrap pt-3.5">
         <Hero />
-        <Resume />
-        <Destinations />
-        <Recommended />
-        <Styles />
-        <HowItWorks />
-        <Faq />
+        {content.home.sections.filter((s) => s.on).map(({ id }) => {
+          const Part = parts[id];
+          return <Part key={id} />;
+        })}
       </div>
     </main>
   );
@@ -49,13 +51,13 @@ function Hero() {
   return (
     <section className="relative">
       <div className="absolute inset-x-0 top-0 h-[270.7px] overflow-hidden rounded-[22px]">
-        <Image src={hero} alt="" preload className="size-full object-cover" />
+        <Image src={photoOf(content.home.photo)} alt="" preload className="size-full object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(7,29,59,.75),rgba(8,32,59,.33)_53%,transparent_90%)]" />
       </div>
       <div className="relative px-4 pt-10 text-white md:px-[52px] lg:pt-[59.8px]">
         <div className="lg:pl-[23px]">
-          <h1 className="text-[27px]/[38px] font-bold sm:text-[32px]/[42px] md:text-[46px]/[60.7px]">เทียบราคาที่พักในที่เดียว</h1>
-          <p className="text-[15px]/[24px] md:mt-1 md:text-[17px]/[26.3px]">ดูราคาจากหลายเว็บพร้อมกัน แล้วเลือกดีลที่คุ้มที่สุด</p>
+          <h1 className="text-[27px]/[38px] font-bold sm:text-[32px]/[42px] md:text-[46px]/[60.7px]">{content.home.title}</h1>
+          <p className="text-[15px]/[24px] md:mt-1 md:text-[17px]/[26.3px]">{content.home.sub}</p>
         </div>
         <form
           role="search"
@@ -86,8 +88,8 @@ function Hero() {
             <button className={`${btn} h-[54px] gap-[9px] rounded-[14px] text-[17px] lg:ml-auto lg:h-[62px] lg:w-[149px]`}><Search size={20} />ค้นหา</button>
           </div>
           <div className="mt-3.5 flex flex-wrap items-center gap-x-[27px] gap-y-2 border-t border-line pt-[19px] text-[15px]/[24.8px] md:text-[16px]/[24.8px]">
-            {[...quick, ...(more ? quickMore : [])].map(([id, label]) => (
-              <Checkbox key={id} size={19} label={label} checked={filters.includes(id)} onChange={(e) => setFilters((l) => (e.target.checked ? [...l, id] : l.filter((x) => x !== id)))} />
+            {[...quick, ...(more ? quickMore : [])].map((id) => (
+              <Checkbox key={id} size={19} label={quickName(id)} checked={filters.includes(id)} onChange={(e) => setFilters((l) => (e.target.checked ? [...l, id] : l.filter((x) => x !== id)))} />
             ))}
             <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-2 text-[14px] font-semibold text-link">
               {more ? "ดูน้อยลง" : "ดูเพิ่มเติม"}<ChevronDown size={16} className={`transition-transform ${more ? "rotate-180" : ""}`} />
@@ -133,14 +135,14 @@ function Resume() {
   );
   return (
     <section className="flex flex-col gap-5 pt-10">
-      <SectionHead title="ดูต่อจากครั้งก่อน" action={<More href="/th/recent">ดูประวัติทั้งหมด</More>} />
+      <SectionHead title={sectionTitle("resume")} action={<More href="/th/recent">ดูประวัติทั้งหมด</More>} />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Link href={`/th/hotels?city=${search.city}`} className={box} onClick={() => { draftStore.set(search); searchStore.set(search); }}>
+        {getCity(search.city) && <Link href={`/th/hotels?city=${search.city}`} className={box} onClick={() => { draftStore.set(search); searchStore.set(search); }}>
           <span className="grid size-[68px] shrink-0 place-items-center rounded-[10px] bg-tint text-link"><Search size={24} /></span>
           {body("ค้นหาล่าสุด", getCity(search.city)?.name ?? "", `${formatRange(search.checkIn, search.checkOut, { year: false })} · ${guestText(search)}`)}
-        </Link>
+        </Link>}
         {seen.map((h) => (
-          <Link key={h.id} href={`/th/hotels/${h.id}`} className={box}>
+          <Link key={h.id} href={hotelHref(h.id)} className={box}>
             <Image src={h.photo} alt="" className="size-[68px] shrink-0 rounded-[10px] object-cover" />
             {body("ดูล่าสุด", h.name, `ต่ำสุด ${baht(minPrice(h), 0)} จาก ${bestPerProvider(h.offers).length} เว็บ`)}
           </Link>
@@ -154,7 +156,7 @@ function Destinations() {
   const s = searchStore.use();
   return (
     <section className="flex flex-col gap-5 pt-[72px]">
-      <SectionHead title="จุดหมายยอดนิยม" sub={`ราคาเริ่มต้นต่อคืน รวมภาษี สำหรับ ${formatRange(s.checkIn, s.checkOut)}`} action={<More href="/th/hotels">ดูจุดหมายทั้งหมด</More>} />
+      <SectionHead title={sectionTitle("destinations")} sub={`ราคาเริ่มต้นต่อคืน รวมภาษี สำหรับ ${formatRange(s.checkIn, s.checkOut)}`} action={<More href="/th/hotels">ดูจุดหมายทั้งหมด</More>} />
       <CityCards cities={popularCities.slice(0, 6)} />
     </section>
   );
@@ -184,7 +186,9 @@ function Recommended() {
   const [desc, setDesc] = useState(false);
   // ที่พักในประเทศของผู้ใช้ขึ้นก่อน ไม่ครบ 4 แห่งค่อยเติมจากประเทศอื่น
   const local = (h: Hotel) => Number(getCity(h.city)!.country === country);
-  const list = hotels
+  const { auto, ids } = content.recommended;
+  const picked = ids.map(getHotel).filter((h): h is Hotel => Boolean(h));
+  const list = !auto ? picked : hotels
     .filter((h) => h.featured)
     .sort((a, b) => local(b) - local(a))
     .slice(0, 4)
@@ -192,10 +196,10 @@ function Recommended() {
   return (
     <section className="pt-[72px]">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-[17px]">
-        <h2 className="text-[26px]/[38px] font-bold md:text-[30px]/[39.6px]">ที่พักแนะนำ</h2>
-        <button type="button" onClick={() => setDesc(!desc)} className="flex items-center gap-1.5 text-[15px]/[24px] text-muted">
+        <h2 className="text-[26px]/[38px] font-bold md:text-[30px]/[39.6px]">{sectionTitle("recommended")}</h2>
+        {auto && <button type="button" onClick={() => setDesc(!desc)} className="flex items-center gap-1.5 text-[15px]/[24px] text-muted">
           เรียงตาม <b className="font-semibold text-ink">{desc ? "ราคาสูงสุด" : "ราคาต่ำสุด"}</b><ChevronDown size={16} className="text-ink" />
-        </button>
+        </button>}
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {list.map((h) => <HotelCard key={h.id} hotel={h} units={units} stayText={`${nights} คืน ${rooms} ห้อง`} />)}
@@ -212,12 +216,12 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
   const drop = dropPercent(h);
   return (
     <article className={`${card} @container relative flex flex-col overflow-hidden rounded-[19px]`}>
-      <Link href={`/th/hotels/${h.id}`} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
+      <Link href={hotelHref(h.id)} tabIndex={-1} aria-hidden><Image src={h.photo} alt="" className="h-[180px] w-full object-cover" /></Link>
       {drop > 0 && <span className="absolute top-3.5 left-3.5 flex h-7 items-center rounded-3xl bg-primary px-[11px] text-[13px] font-semibold text-white">ลด {drop}%</span>}
       <SaveButton id={h.id} name={h.name} className="absolute top-3.5 right-3.5 size-[38px] bg-white text-[#363950] shadow-[0_1px_5px_rgba(0,0,0,.067)]" />
       <div className="flex flex-col gap-1.5 px-4 pt-4 pb-4">
         <div className="flex flex-wrap items-center gap-x-2">
-          <h3 className="text-[19px]/[27px] font-bold"><Link href={`/th/hotels/${h.id}`} className="hover:text-link">{h.name}</Link></h3>
+          <h3 className="text-[19px]/[27px] font-bold"><Link href={hotelHref(h.id)} className="hover:text-link">{h.name}</Link></h3>
           <Stars n={h.stars} />
         </div>
         <p className="flex items-center gap-2 text-[14px]/[22px] text-muted"><MapPin size={15} />{placeText(h.city)}</p>
@@ -231,7 +235,7 @@ function HotelCard({ hotel: h, units, stayText }: { hotel: Hotel; units: number;
           </p>
           <p className="mt-1 text-[13px]/[20px] text-muted">รวมภาษี {stayText}</p>
         </div>
-        <Link href={`/th/hotels/${h.id}#prices`} className={`${btn} h-11 rounded-[11px] px-3.5 text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
+        <Link href={`${hotelHref(h.id)}#prices`} className={`${btn} h-11 rounded-[11px] px-3.5 text-[15px]`}>ดูราคา {offers.length} เว็บ</Link>
       </div>
     </article>
   );
@@ -247,7 +251,7 @@ const styles: { title: string; sub: string; photo: StaticImageData; f: string }[
 function Styles() {
   return (
     <section className="flex flex-col gap-5 pt-[72px]">
-      <SectionHead title="เลือกตามสไตล์การพัก" />
+      <SectionHead title={sectionTitle("styles")} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {styles.map((s) => (
           <Link key={s.f} href={`/th/hotels?city=pattaya&f=${s.f}`} className={`${card} flex h-28 items-center gap-4 rounded-2xl p-[11px] transition-shadow hover:shadow-[0_8px_24px_rgba(16,52,68,.08)]`}>
@@ -272,7 +276,7 @@ const steps = [
 function HowItWorks() {
   return (
     <section id="how" className={`${card} mt-[72px] flex scroll-mt-6 flex-col gap-[30px] rounded-3xl px-5 pt-8 pb-8 md:px-12 md:pt-10 md:pb-9`}>
-      <h2 className="text-[24px]/[36px] font-bold md:text-[28px]/[40px]">Go More Hub เทียบราคาให้อย่างไร</h2>
+      <h2 className="text-[24px]/[36px] font-bold md:text-[28px]/[40px]">{sectionTitle("how")}</h2>
       <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
         {steps.map(({ Icon, title, text }) => (
           <li key={title}>
@@ -290,19 +294,12 @@ function HowItWorks() {
   );
 }
 
-const faqs = [
-  ["จองที่พักกับ Go More Hub ได้เลยไหม", "ไม่ได้ เราเทียบราคาให้อย่างเดียว เมื่อกดดูข้อเสนอ ระบบจะพาไปเว็บจองที่เลือก การจอง จ่ายเงิน และยกเลิกทำกับเว็บนั้นโดยตรง"],
-  ["ราคาที่แสดงรวมภาษีและค่าธรรมเนียมแล้วหรือยัง", "รวมแล้ว ตามข้อมูลที่ได้รับจากเว็บจอง แต่บางที่พักอาจเก็บค่าใช้จ่ายเพิ่มเมื่อเข้าพัก"],
-  ["ทำไมราคาบนเว็บจองไม่ตรงกับที่เห็นที่นี่", "ราคาและห้องว่างมาจากเว็บจองและอาจเปลี่ยนก่อนที่คุณจะจองเสร็จ ให้ยึดราคาสุดท้ายบนเว็บจอง"],
-  ["ถ้าต้องการยกเลิกหรือเปลี่ยนวันต้องติดต่อใคร", "ติดต่อเว็บจองที่คุณใช้ เราไม่มีข้อมูลการจองและไม่สามารถแก้ไขแทนได้"],
-];
-
 function Faq() {
   return (
     <section id="faq" className="flex scroll-mt-0 flex-col justify-between gap-6 pt-[72px] pb-20 lg:flex-row">
       <SectionHeadFaq />
       <div className="flex w-full flex-col gap-3 lg:w-[800px]">
-        {faqs.map(([q, a], i) => (
+        {content.faq.filter((f) => f.on).map(({ q, a }, i) => (
           <details key={q} open={i === 0} className={`${card} group rounded-[14px]`}>
             <summary className="flex list-none items-center justify-between gap-4 px-[21px] py-[17px] text-[16px]/[26px] font-semibold [&::-webkit-details-marker]:hidden">
               {q}<ChevronDown size={18} className="text-muted transition-transform group-open:rotate-180" />
@@ -316,7 +313,7 @@ function Faq() {
 }
 const SectionHeadFaq = () => (
   <div>
-    <h2 className="text-[24px]/[36px] font-bold md:text-[28px]/[40px]">คำถามที่พบบ่อย</h2>
+    <h2 className="text-[24px]/[36px] font-bold md:text-[28px]/[40px]">{sectionTitle("faq")}</h2>
     <p className="mt-1.5 text-[15px]/[24px] text-muted">เรื่องที่ควรรู้ก่อนกดไปจองที่เว็บอื่น</p>
   </div>
 );

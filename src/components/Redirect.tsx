@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import bookingLogo from "@/assets/brand/bookingcom.svg";
-import { baht, getHotel, providers } from "@/lib/data";
+import { baht, getHotel, offerUrl, providers } from "@/lib/data";
 import { formatRange } from "@/lib/dates";
 import { guestText, searchStore, stay } from "@/lib/store";
 import { Logo, ProviderLogo } from "./Brand";
@@ -21,8 +21,7 @@ export function Redirect() {
   const { nights, rooms, units } = stay(s);
   const hotel = getHotel(params.get("hotel"));
   const offer = hotel?.offers.find((o) => o.id === params.get("offer"));
-  // ยังไม่มีลิงก์ลึกจากเว็บจอง จึงพาไปหน้าแรกของเว็บนั้น
-  const url = offer && providers[offer.provider].url;
+  const url = hotel && offer && offerUrl(providers[offer.provider], { hotel: hotel.name, checkin: s.checkIn, checkout: s.checkOut, guests: s.guests, rooms: s.rooms });
 
   useEffect(() => {
     if (!url) return;

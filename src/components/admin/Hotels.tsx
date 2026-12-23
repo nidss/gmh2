@@ -1,0 +1,265 @@
+"use client";
+
+import { Pencil, Plus, Star } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { areaNames, baht, hotelHref, type Amenity, type Area as CityArea, type Offer, type ProviderId } from "@/lib/data";
+import { addLog } from "@/lib/office";
+import { allReviews, site, type HotelData } from "@/lib/settings";
+import { ProviderLogo } from "../Brand";
+import { Checkbox, Stars } from "../ui";
+import { Badge, button, Card, confirm, EditButton, Empty, Field, IconButton, Input, Mover, Page, PhotoField, PhotoPicker, RemoveButton, ResetButton, SaveBar, SearchInput, Select, Table, Tabs, TextArea, TextLink, Thumb, Toggle, useDraft, usePages, useEditable } from "./ui";
+
+const HotelMap = dynamic(() => import("../HotelMap"), { ssr: false });
+const low = (h: HotelData) => (h.offers.length ? Math.min(...h.offers.map((o) => o.price)) : 0);
+const editUrl = (id: string, tab = "") => `/th/admin/hotels/edit?id=${id}${tab && `&tab=${tab}`}`;
+const starOptions: [string, string][] = [1, 2, 3, 4, 5].map((n) => [`${n}`, `${n} ดาว`]);
+
+export function HotelList() {
+  const router = useRouter();
+  const d = useDraft(site, ["hotels"], "แก้รายการที่พัก");
+  const { cities, providers } = site.merge(site.store.use());
+  const { hotels } = d.value;
+  const [text, setText] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const cityName = (id: string) => cities.find((c) => c.id === id)?.name ?? "ไม่มีเมืองนี้แล้ว";
+  const found = hotels.filter((h) => `${h.name} ${cityName(h.city)}`.toLowerCase().includes(text.trim().toLowerCase()) && (!city || h.city === city) && (!state || h.on === (state === "on")));
+  const { rows, pager } = usePages(found, 10);
+  const change = (id: string, patch: Partial<HotelData>) => d.set({ hotels: hotels.map((h) => (h.id === id ? { ...h, ...patch } : h)) });
+  const remove = async (h: HotelData) => {
+    if (await confirm({ title: "ลบที่พักนี้?", text: `${h.name} จะหายจากผลการค้นหาและหน้าแรกหลังกดบันทึก รูปในคลังยังอยู่ ถ้าแค่ไม่อยากให้แสดง ให้ปิดสวิตช์แสดงผลแทน`, action: "ลบที่พัก", danger: true })) d.set({ hotels: hotels.filter((x) => x.id !== h.id) });
+  };
+  return (
+    <Page title="ที่พัก" preview="/th/hotels?all=1" about={`แสดงอยู่ ${hotels.filter((h) => h.on).length} จาก ${hotels.length} ที่พัก`} actions={<><ResetButton draft={d} /><EditButton kind="primary" onClick={() => router.push("/th/admin/hotels/new")}><Plus size={17} />เพิ่มที่พัก</EditButton></>}>
+      <Card flush>
+        <div className="flex flex-wrap gap-2.5 p-4">
+          <SearchInput label="ค้นหาชื่อที่พักหรือเมือง" value={text} onChange={setText} />
+          <Select free aria-label="เมือง" value={city} onChange={(e) => setCity(e.target.value)} className="w-[180px]!" options={[["", "ทุกเมือง"], ...cities.filter((c) => hotels.some((h) => h.city === c.id)).map((c): [string, string] => [c.id, c.name])]} />
+          <Select free aria-label="สถานะ" value={state} onChange={(e) => setState(e.target.value)} className="w-[150px]!" options={[["", "ทุกสถานะ"], ["on", "แสดงอยู่"], ["off", "ปิดอยู่"]]} />
+        </div>
+        {rows.length ? (
+          <Table min={860} head={["ที่พัก", "เว็บจอง", "ราคาต่ำสุด", "คะแนนรีวิว", "แสดงผล", <span key="a" className="sr-only">จัดการ</span>]}>
+            {rows.map((h) => (
+              <tr key={h.id}>
+                <td>
+                  <span className="flex items-center gap-3">
+                    <Thumb id={h.photo} />
+                    <span><span className="flex items-center gap-2 text-[15px]"><TextLink href={editUrl(h.id)}>{h.name}</TextLink><Stars n={h.stars} size={11} /></span><span className="text-muted">{cityName(h.city)}</span></span>
+                  </span>
+                </td>
+                <td><span className="flex items-center gap-2.5">{providers.filter((p) => h.offers.some((o) => o.provider === p.id)).map((p) => <ProviderLogo key={p.id} id={p.id} size={17} />)}</span></td>
+                <td className="font-semibold whitespace-nowrap">{h.offers.length ? baht(low(h), 0) : <Badge tone="warn">ยังไม่มีราคา</Badge>}</td>
+                <td className="whitespace-nowrap">{allReviews[h.id] ? <span className="flex items-center gap-1.5"><Star size={14} className="text-star" fill="currentColor" />{allReviews[h.id]!.score.toFixed(1)}</span> : <span className="text-muted">ยังไม่มี</span>}</td>
+                <td><Toggle on={h.on} onChange={(on) => change(h.id, { on })} label={`แสดง ${h.name} บนหน้าเว็บ`} /></td>
+                <td><span className="flex justify-end"><IconButton label={`แก้ไข ${h.name}`} onClick={() => router.push(editUrl(h.id))} disabled={d.dirty}><Pencil size={17} /></IconButton><RemoveButton name={h.name} onClick={() => remove(h)} /></span></td>
+              </tr>
+            ))}
+          </Table>
+        ) : <Empty>ไม่มีที่พักที่ตรงกับตัวกรอง</Empty>}
+        {pager}
+      </Card>
+      <SaveBar draft={d} />
+    </Page>
+  );
+}
+
+const tabs: [string, string][] = [["info", "ข้อมูล"], ["photos", "รูป"], ["offers", "ข้อเสนอราคา"], ["place", "ที่ตั้ง"]];
+const back = { href: "/th/admin/hotels", label: "ที่พัก" };
+
+export function HotelEdit() {
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
+  const d = useDraft(site, ["hotels"], `แก้ข้อมูล ${site.merge(site.store.get()).hotels.find((h) => h.id === id)?.name ?? ""}`);
+  const all = site.merge(site.store.use());
+  const h = d.value.hotels.find((x) => x.id === id);
+  const tab = tabs.find(([t]) => t === params.get("tab"))?.[0] ?? "info";
+  if (!h) return <Page title="ไม่พบที่พักนี้" back={back}><Card><Empty>ที่พักนี้อาจถูกลบไปแล้ว <TextLink href="/th/admin/hotels">กลับไปรายการที่พัก</TextLink></Empty></Card></Page>;
+  const set = (patch: Partial<HotelData>) => d.set({ hotels: d.value.hotels.map((x) => (x.id === id ? { ...x, ...patch } : x)) });
+  const error = !h.name.trim() ? "ใส่ชื่อที่พักก่อนบันทึก" : h.offers.some((o) => !(o.price > 0) || !o.room.trim()) ? "ใส่ชื่อห้องและราคาให้ครบทุกข้อเสนอ" : !Number.isFinite(h.position.lat) || !Number.isFinite(h.position.lng) || Math.abs(h.position.lat) > 85 || Math.abs(h.position.lng) > 180 ? "พิกัดไม่ถูกต้อง" : undefined;
+  const part = { h, set, all };
+  return (
+    <Page title={h.name || "ไม่มีชื่อ"} back={back} preview={hotelHref(h.id)}>
+      <Tabs label="ส่วนของที่พัก" items={tabs} value={tab} onChange={(t) => window.history.replaceState(null, "", `?id=${id}&tab=${t}`)} />
+      {tab === "info" && <Info {...part} />}
+      {tab === "photos" && <Photos {...part} />}
+      {tab === "offers" && <Offers {...part} />}
+      {tab === "place" && <Place {...part} />}
+      <SaveBar draft={d} error={error} />
+    </Page>
+  );
+}
+type Part = { h: HotelData; set: (patch: Partial<HotelData>) => void; all: ReturnType<typeof site.merge> };
+
+function Info({ h, set, all }: Part) {
+  const ok = useEditable();
+  const flip = (key: "amenities" | "highlights", a: Amenity) => {
+    const has = h[key].includes(a);
+    const next = has ? h[key].filter((x) => x !== a) : [...h[key], a];
+    // เลือกให้เด่นได้เฉพาะสิ่งที่มีจริง
+    set(key === "amenities" ? { amenities: next, highlights: has ? h.highlights.filter((x) => x !== a) : h.highlights } : { highlights: next });
+  };
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <Card title="ข้อมูลหลัก">
+          <Field label="ชื่อที่พัก"><Input value={h.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="ระดับดาว"><Select value={h.stars} onChange={(e) => set({ stars: Number(e.target.value) })} options={starOptions} /></Field>
+            <Field label="เมือง"><Select value={h.city} onChange={(e) => set({ city: e.target.value, area: undefined, nearCentral: undefined })} options={all.cities.map((c) => [c.id, c.name])} /></Field>
+          </div>
+          <Field label="คำอธิบาย" hint="โชว์ในหัวข้อภาพรวมของหน้าที่พัก"><TextArea rows={4} value={h.overview} onChange={(e) => set({ overview: e.target.value })} /></Field>
+        </Card>
+        <Card title="สิ่งอำนวยความสะดวก" about="ข้อที่ติ๊กเด่นจะโชว์ในผลการค้นหาด้วย เลือกได้ 4 ข้อ">
+          <ul className="grid gap-x-8 sm:grid-cols-2">
+            {all.amenities.map((a) => {
+              const has = h.amenities.includes(a.id);
+              const star = h.highlights.includes(a.id);
+              return (
+                <li key={a.id} className="flex min-h-11 items-center justify-between border-b border-line text-[15px]/[24px]">
+                  <Checkbox label={a.name} disabled={!ok} checked={has} onChange={() => flip("amenities", a.id)} />
+                  <Checkbox label="เด่น" size={15} className="text-[13px] text-muted" disabled={!ok || !has || (!star && h.highlights.length >= 4)} checked={star} onChange={() => flip("highlights", a.id)} />
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      </div>
+      <div className="flex flex-col gap-5">
+        <Card title="การแสดงผล"><Toggle on={h.on} onChange={(on) => set({ on })} label="แสดงบนหน้าเว็บ" text={<>แสดงบนหน้าเว็บ<span className="block text-[13px]/[20px] text-muted">ปิดแล้วข้อมูลยังอยู่ เปิดคืนได้ทุกเมื่อ</span></>} /></Card>
+        <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={h.photo} onChange={(photo) => set({ photo })} /></Card>
+      </div>
+    </div>
+  );
+}
+
+const categories = ["ภายนอกที่พัก", "ตัวอย่างห้องพัก", "ห้องน้ำ", "ล็อบบี้", "สระว่ายน้ำ", "อาหารและเครื่องดื่ม", "สปาและฟิตเนส", "สถานที่ใกล้เคียง"];
+
+function Photos({ h, set }: Part) {
+  const [adding, setAdding] = useState(false);
+  const change = (i: number, patch: Partial<HotelData["gallery"][number]>) => set({ gallery: h.gallery.map((g, k) => (k === i ? { ...g, ...patch } : g)) });
+  return (
+    <Card title={`รูปในหน้าที่พัก (${h.gallery.length})`} about="รูปแรกคือรูปใหญ่ คำบรรยายช่วยคนที่ใช้โปรแกรมอ่านหน้าจอ" action={<EditButton onClick={() => setAdding(true)}><Plus size={17} />เพิ่มรูป</EditButton>} flush>
+      <ul className="border-t border-line">
+        {h.gallery.map((g, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-4 border-b border-line px-5 py-3.5 last:border-0">
+            <Thumb id={g.photo} className="h-[72px] w-[108px]" />
+            <Input aria-label={`คำบรรยายรูปที่ ${i + 1}`} value={g.alt} onChange={(e) => change(i, { alt: e.target.value })} className="flex-1 basis-[240px]" />
+            <Select aria-label={`หมวดของรูปที่ ${i + 1}`} value={g.category} onChange={(e) => change(i, { category: e.target.value })} options={categories.map((c) => [c, c])} className="w-[200px]!" />
+            <span className="flex"><Mover list={h.gallery} at={i} name={`รูปที่ ${i + 1}`} onChange={(gallery) => set({ gallery })} /><RemoveButton name={`รูปที่ ${i + 1}`} disabled={h.gallery.length === 1} onClick={() => set({ gallery: h.gallery.filter((_, k) => k !== i) })} /></span>
+          </li>
+        ))}
+      </ul>
+      {adding && <PhotoPicker onClose={() => setAdding(false)} onPick={(photo) => { set({ gallery: [...h.gallery, { photo, alt: h.name, category: categories[0] }] }); setAdding(false); }} />}
+    </Card>
+  );
+}
+
+function Offers({ h, set, all }: Part) {
+  const change = (i: number, patch: Partial<Offer>) => set({ offers: h.offers.map((o, k) => (k === i ? { ...o, ...patch } : o)) });
+  const ok = useEditable();
+  const add = () => {
+    const provider = all.providers.find((p) => !h.offers.some((o) => o.provider === p.id))?.id ?? all.providers[0].id;
+    set({ offers: [...h.offers, { id: `${provider}-${Date.now().toString(36)}`, provider, room: "Deluxe Room", breakfast: false, freeCancel: false, price: low(h) || 1000 }] });
+  };
+  return (
+    <>
+      <Card title="ข้อเสนอจากเว็บจอง" about="ราคาต่อ 1 คืน 1 ห้อง รวมภาษีและค่าธรรมเนียม" action={<EditButton onClick={add}><Plus size={17} />เพิ่มข้อเสนอ</EditButton>} flush>
+        {h.offers.length ? (
+          <Table min={820} head={["เว็บจอง", "ห้อง", "ราคา (บาท)", "อาหารเช้า", "ยกเลิกฟรี", <span key="a" className="sr-only">จัดการ</span>]}>
+            {h.offers.map((o, i) => (
+              <tr key={o.id}>
+                <td className="w-[190px]"><Select aria-label={`เว็บจองของข้อเสนอที่ ${i + 1}`} value={o.provider} onChange={(e) => change(i, { provider: e.target.value as ProviderId })} options={all.providers.map((p) => [p.id, p.on ? p.name : `${p.name} (ปิดอยู่)`])} /></td>
+                <td><Input aria-label={`ห้องของข้อเสนอที่ ${i + 1}`} value={o.room} onChange={(e) => change(i, { room: e.target.value })} /></td>
+                <td className="w-[150px]"><Input aria-label={`ราคาของข้อเสนอที่ ${i + 1}`} inputMode="numeric" value={o.price || ""} onChange={(e) => change(i, { price: Number(e.target.value.replace(/\D/g, "")) })} className="text-right" /></td>
+                <td><Checkbox label="รวม" disabled={!ok} checked={o.breakfast} onChange={() => change(i, { breakfast: !o.breakfast })} /></td>
+                <td><Checkbox label="ได้" disabled={!ok} checked={o.freeCancel} onChange={() => change(i, { freeCancel: !o.freeCancel })} /></td>
+                <td><span className="flex justify-end"><RemoveButton name={`ข้อเสนอที่ ${i + 1}`} onClick={() => set({ offers: h.offers.filter((_, k) => k !== i) })} /></span></td>
+              </tr>
+            ))}
+          </Table>
+        ) : <Empty>ยังไม่มีราคา ที่พักนี้จะไม่แสดงบนหน้าเว็บจนกว่าจะมีข้อเสนออย่างน้อย 1 รายการ</Empty>}
+      </Card>
+      <Card title="ราคาเมื่อวาน" about="ใช้คิดป้าย ลด % บนหน้าแรก เว้นว่างถ้าราคาไม่ได้ลด">
+        <Field label="ราคาต่ำสุดเมื่อวาน (บาท)" className="max-w-[240px]" hint={h.yesterday && h.yesterday > low(h) ? `ป้ายจะขึ้นว่า ลด ${Math.floor((1 - low(h) / h.yesterday) * 100)}%` : "ตอนนี้ไม่มีป้ายลดราคา"}><Input inputMode="numeric" value={h.yesterday ?? ""} onChange={(e) => set({ yesterday: Number(e.target.value.replace(/\D/g, "")) || undefined })} /></Field>
+      </Card>
+    </>
+  );
+}
+
+function Place({ h, set }: Part) {
+  const ok = useEditable();
+  const [text, setText] = useState({ lat: `${h.position.lat}`, lng: `${h.position.lng}` });
+  const move = (key: "lat" | "lng", v: string) => {
+    setText({ ...text, [key]: v });
+    set({ position: { ...h.position, [key]: v.trim() ? Number(v) : NaN } });
+  };
+  const valid = Math.abs(h.position.lat) <= 85 && Math.abs(h.position.lng) <= 180;
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[1fr_1fr]">
+      <Card title="ที่อยู่">
+        <Field label="ที่อยู่ที่แสดง"><Input value={h.address} onChange={(e) => set({ address: e.target.value })} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="ละติจูด"><Input inputMode="decimal" value={text.lat} onChange={(e) => move("lat", e.target.value)} /></Field>
+          <Field label="ลองจิจูด"><Input inputMode="decimal" value={text.lng} onChange={(e) => move("lng", e.target.value)} /></Field>
+        </div>
+        {h.city === "pattaya" && (
+          <>
+            <Field label="ย่านในพัทยา" hint="ใช้กับตัวกรองย่านในผลการค้นหา"><Select value={h.area ?? ""} onChange={(e) => set({ area: (e.target.value || undefined) as CityArea | undefined })} options={[["", "ไม่ระบุ"], ...Object.entries(areaNames)]} /></Field>
+            <Checkbox label="อยู่ใกล้เซ็นทรัล พัทยา ในรัศมี 1.5 กม." disabled={!ok} checked={Boolean(h.nearCentral)} onChange={(e) => set({ nearCentral: e.target.checked || undefined })} className="text-[15px]/[24px]" />
+          </>
+        )}
+      </Card>
+      <Card title="หมุดบนแผนที่" about="ตรวจว่าหมุดตรงที่พักก่อนบันทึก">
+        <div className="relative h-[320px] overflow-hidden rounded-xl bg-soft">{valid ? <HotelMap key={`${h.position.lat},${h.position.lng}`} name={h.name} position={h.position} /> : <Empty>พิกัดไม่ถูกต้อง</Empty>}</div>
+      </Card>
+    </div>
+  );
+}
+
+export function HotelNew() {
+  const router = useRouter();
+  const all = site.merge(site.store.use());
+  const open = all.cities.filter((c) => c.on);
+  const [v, setV] = useState({ name: "", city: open[0]?.id ?? "", stars: "4", address: "", photo: "hotel5", provider: all.providers[0].id as string, room: "Deluxe Room", price: "" });
+  const [tried, setTried] = useState(false);
+  const put = (key: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [key]: e.target.value });
+  const create = () => {
+    setTried(true);
+    if (!v.name.trim() || !Number(v.price)) return;
+    const id = `new-${Date.now().toString(36)}`;
+    const near = all.hotels.find((h) => h.city === v.city)?.position ?? { lat: 13.7563, lng: 100.5018 };
+    const hotel: HotelData = {
+      id, name: v.name.trim(), stars: Number(v.stars), city: v.city, address: v.address.trim() || all.cities.find((c) => c.id === v.city)!.name, position: near, photo: v.photo, gallery: [{ photo: v.photo, alt: v.name.trim(), category: categories[0] }],
+      amenities: ["wifi", "aircon"], highlights: ["wifi", "aircon"], overview: "", offers: [{ id: `${v.provider}-1`, provider: v.provider as ProviderId, room: v.room.trim() || "Deluxe Room", breakfast: false, freeCancel: false, price: Number(v.price) }], on: false,
+    };
+    site.save({ hotels: [hotel, ...all.hotels] });
+    addLog(`เพิ่มที่พัก ${hotel.name}`, "hotels");
+    router.push(editUrl(id, "place"));
+  };
+  return (
+    <Page title="เพิ่มที่พัก" back={back} about="กรอกข้อมูลเท่าที่จำเป็นก่อน ที่พักจะยังไม่แสดงบนหน้าเว็บจนกว่าจะเปิดเอง">
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_340px]">
+        <Card title="ข้อมูลหลัก">
+          <Field label="ชื่อที่พัก" error={tried && !v.name.trim() ? "ใส่ชื่อที่พัก" : undefined}><Input value={v.name} onChange={put("name")} placeholder="เช่น บ้านสวนริมน้ำ" /></Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="เมือง"><Select value={v.city} onChange={put("city")} options={open.map((c) => [c.id, c.name])} /></Field>
+            <Field label="ระดับดาว"><Select value={v.stars} onChange={put("stars")} options={starOptions} /></Field>
+          </div>
+          <Field label="ที่อยู่ที่แสดง"><Input value={v.address} onChange={put("address")} placeholder="เช่น หาดกะตะ · ภูเก็ต" /></Field>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="เว็บจอง"><Select value={v.provider} onChange={put("provider")} options={all.providers.map((p) => [p.id, p.name])} /></Field>
+            <Field label="ห้อง"><Input value={v.room} onChange={put("room")} /></Field>
+            <Field label="ราคาต่อคืน (บาท)" error={tried && !Number(v.price) ? "ใส่ราคา" : undefined}><Input inputMode="numeric" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value.replace(/\D/g, "") })} placeholder="1500" /></Field>
+          </div>
+        </Card>
+        <Card title="รูปหลัก"><PhotoField label="ใช้ในผลการค้นหาและหน้าแรก" id={v.photo} onChange={(photo) => setV({ ...v, photo })} /></Card>
+      </div>
+      <div className="flex gap-2.5">
+        <EditButton kind="primary" onClick={create}>สร้างที่พัก</EditButton>
+        <button type="button" onClick={() => router.push("/th/admin/hotels")} className={button.plain}>ยกเลิก</button>
+      </div>
+    </Page>
+  );
+}

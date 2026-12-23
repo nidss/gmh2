@@ -2,17 +2,21 @@ import type { StaticImageData } from "next/image";
 import { photos } from "./photos";
 
 // ข้อมูลตัวอย่างตาม design ทั้งหมด ยังไม่ได้ต่อ API ของเว็บจอง
+// ค่าที่เป็น let ในไฟล์นี้คือค่าเริ่มต้น settings.ts จะเปลี่ยนให้เมื่อผู้ดูแลแก้ในหลังบ้าน
 
 export type ProviderId = "agoda" | "trip" | "booking" | "expedia";
-export const providers: Record<ProviderId, { name: string; url: string }> = {
-  agoda: { name: "Agoda", url: "https://www.agoda.com/" },
-  trip: { name: "Trip.com", url: "https://www.trip.com/" },
-  booking: { name: "Booking.com", url: "https://www.booking.com/" },
-  expedia: { name: "Expedia", url: "https://www.expedia.com/" },
+/** link คือรูปแบบลิงก์ affiliate ใช้เมื่อใส่รหัสแล้วเท่านั้น */
+export type Provider = { name: string; url: string; affiliate: string; link: string };
+export let providers: Record<ProviderId, Provider> = {
+  agoda: { name: "Agoda", url: "https://www.agoda.com/", affiliate: "", link: "https://www.agoda.com/?cid={affiliate}" },
+  trip: { name: "Trip.com", url: "https://www.trip.com/", affiliate: "", link: "https://www.trip.com/?Allianceid={affiliate}" },
+  booking: { name: "Booking.com", url: "https://www.booking.com/", affiliate: "", link: "https://www.booking.com/?aid={affiliate}" },
+  expedia: { name: "Expedia", url: "https://www.expedia.com/", affiliate: "", link: "https://www.expedia.com/?affcid={affiliate}" },
 };
-export const providerIds = Object.keys(providers) as ProviderId[];
+/** เว็บที่เปิดใช้ เรียงตามลำดับที่โชว์ */
+export let providerIds = Object.keys(providers) as ProviderId[];
 
-export const amenityNames = {
+const amenityDefaults = {
   pool: "สระว่ายน้ำ",
   wifi: "Wi-Fi ฟรี",
   parking: "ที่จอดรถ",
@@ -25,7 +29,10 @@ export const amenityNames = {
   shuttle: "บริการรถรับส่ง",
   pets: "รับสัตว์เลี้ยง",
 } as const;
-export type Amenity = keyof typeof amenityNames;
+export type Amenity = keyof typeof amenityDefaults;
+export let amenityNames: Record<Amenity, string> = amenityDefaults;
+/** รายการในตัวกรองหน้าผลการค้นหา ตามลำดับ */
+export let amenityFilters: Amenity[] = ["pool", "wifi", "parking", "beach", "aircon", "gym", "spa", "restaurant", "family", "shuttle", "pets"];
 
 export const areaNames = { central: "พัทยากลาง", jomtien: "จอมเทียน", pratumnak: "พระตำหนัก" } as const;
 export type Area = keyof typeof areaNames;
@@ -85,7 +92,7 @@ function buildOffers(base: number, { expedia = true, extra = false } = {}): Offe
 
 const single = (src: StaticImageData, name: string): Photo[] => [{ src, alt: name, category: "ภายนอกที่พัก" }];
 
-export const hotels: Hotel[] = [
+export let hotels: Hotel[] = [
   {
     id: "hotel-3",
     featured: true,
@@ -329,6 +336,20 @@ export const hotels: Hotel[] = [
   },
 ];
 
+/** ที่พักตัวอย่างชุดแรก ไม่เปลี่ยนตามหลังบ้าน */
+export const defaultHotels = hotels;
+
+export function setCatalog(next: { hotels: Hotel[]; providers: typeof providers; providerIds: ProviderId[]; amenityNames: typeof amenityNames; amenityFilters: Amenity[] }) {
+  // ต้องกำหนดทีละตัว เพราะ Turbopack ไม่ส่งค่าใหม่ออกไปถ้ากำหนดแบบ destructuring
+  hotels = next.hotels;
+  providers = next.providers;
+  providerIds = next.providerIds;
+  amenityNames = next.amenityNames;
+  amenityFilters = next.amenityFilters;
+}
+
+/** ที่พักที่เพิ่มจากหลังบ้านไม่มีไฟล์ static ของตัวเอง จึงเปิดผ่านหน้ากลาง */
+export const hotelHref = (id: string) => (id.startsWith("new-") ? `/th/hotels/view?id=${id}` : `/th/hotels/${id}`);
 export const getHotel = (id: string | null | undefined) => hotels.find((h) => h.id === id);
 
 /** ข้อเสนอถูกสุดของแต่ละเว็บ เรียงจากถูกไปแพง */
@@ -346,3 +367,19 @@ export const dropPercent = (h: Hotel) => (h.yesterday ? Math.max(0, Math.floor((
 
 export const baht = (n: number, decimals = 2) =>
   `฿${n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+
+const isHttps = (s: string) => {
+  try {
+    return new URL(s).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+/** ลิงก์ไปเว็บจอง แทนค่า {affiliate} {hotel} {checkin} {checkout} {guests} {rooms} ถ้ายังไม่ใส่รหัสหรือลิงก์ผิดรูปแบบ ไปหน้าแรกของเว็บนั้น */
+export function offerUrl(p: Provider, v: { hotel: string; checkin: string; checkout: string; guests: number; rooms: number }) {
+  if (!p.affiliate) return p.url;
+  const values: Record<string, string | number> = { ...v, affiliate: p.affiliate };
+  const url = p.link.replace(/\{(\w+)\}/g, (all, k) => (k in values ? encodeURIComponent(values[k]) : all));
+  return isHttps(url) ? url : p.url;
+}
+export const safeLink = (s: string) => (isHttps(s) ? s : undefined);

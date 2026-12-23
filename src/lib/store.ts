@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { addDays, nightsBetween, todayIso } from "./dates";
 
-/** store เล็ก ๆ ที่จำค่าไว้ใน localStorage และให้ทุก component เห็นค่าเดียวกัน */
-export function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v) => v) {
+/** store เล็ก ๆ ที่จำค่าไว้ใน localStorage และให้ทุก component เห็นค่าเดียวกัน sync = เปลี่ยนตามเมื่อแท็บอื่นแก้ค่า */
+export function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v) => v, sync = false) {
   let value = initial;
   let loaded = false;
   const listeners = new Set<() => void>();
@@ -20,6 +20,12 @@ export function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v
     }
     return value;
   };
+  const onOtherTab = (e: StorageEvent) => {
+    if (e.key !== key && e.key !== null) return;
+    loaded = false;
+    value = initial;
+    listeners.forEach((l) => l());
+  };
   return {
     get: read,
     set(next: T | ((v: T) => T)) {
@@ -34,8 +40,12 @@ export function createStore<T>(key: string, initial: T, revive: (v: T) => T = (v
     use(): T {
       return useSyncExternalStore(
         (l) => {
+          if (sync && !listeners.size) window.addEventListener("storage", onOtherTab);
           listeners.add(l);
-          return () => listeners.delete(l);
+          return () => {
+            listeners.delete(l);
+            if (sync && !listeners.size) window.removeEventListener("storage", onOtherTab);
+          };
         },
         read,
         () => initial,

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: terms.title };
 export default function Page() {
   return (
     <>
-      <LegalPage doc={terms} />
+      <LegalPage id="terms" />
       <FooterLinks />
     </>
   );

@@ -55,7 +55,7 @@ function sample(score: number, total: number, start: number): HotelReviews {
 }
 
 /** ที่พักที่ไม่มีในนี้คือยังไม่มีรีวิว (จอมเทียน การ์เดน hotel-5 ตั้งใจเว้นไว้เพื่อดูหน้าตาแบบไม่มีรีวิว) */
-export const hotelReviews: Record<string, HotelReviews | undefined> = {
+export let hotelReviews: Record<string, HotelReviews | undefined> = {
   "hotel-6": sample(8.6, 1130, 0),
   "hotel-7": sample(9.1, 1874, 3),
   "hotel-8": sample(8.9, 412, 6),
@@ -143,3 +143,5 @@ export const hotelReviews: Record<string, HotelReviews | undefined> = {
     ],
   },
 };
+
+export const setReviews = (next: typeof hotelReviews) => void (hotelReviews = next);

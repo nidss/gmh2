@@ -5,10 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { amenityNames, areaNames, baht, bestPerProvider, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
+import { amenityFilters, amenityNames, areaNames, baht, bestPerProvider, hotelHref, hotels, type Amenity, type Area, type Hotel, type Offer } from "@/lib/data";
 import { countryName, getCity, getCountry, placeCrumbs, placeText } from "@/lib/places";
 import { hotelReviews } from "@/lib/reviews";
 import { draftStore, searchStore, stay } from "@/lib/store";
+import { useTitle } from "@/lib/title";
 import { pickCountry, useVisitorCountry } from "@/lib/visitor";
 import { ProviderLogo } from "./Brand";
 import { CountryPage, Destinations } from "./Destinations";
@@ -20,8 +21,6 @@ import { btn, card, Checkbox, Crumbs, link, SaveButton, Stars } from "./ui";
 /** ค่าในตัวกรอง: breakfast, cancel, hotel, central-mall, area:xxx หรือรหัสสิ่งอำนวยความสะดวก */
 type Filter = string;
 
-const popular: [Filter, string][] = [["breakfast", "รวมอาหารเช้า"], ["cancel", "ยกเลิกฟรี"], ["pool", amenityNames.pool], ["parking", amenityNames.parking], ["wifi", amenityNames.wifi]];
-const amenityOrder: Amenity[] = ["pool", "wifi", "parking", "beach", "aircon", "gym", "spa", "restaurant", "family", "shuttle", "pets"];
 
 const offerFits = (o: Offer, f: Filter[]) => (!f.includes("breakfast") || o.breakfast) && (!f.includes("cancel") || o.freeCancel);
 
@@ -32,6 +31,7 @@ function hotelFits(h: Hotel, f: Filter[]) {
   return f.every((x) => !(x in amenityNames) || h.amenities.includes(x as Amenity));
 }
 export function Results({ pageTitle }: { pageTitle: string }) {
+  const popular: [Filter, string][] = [["breakfast", "รวมอาหารเช้า"], ["cancel", "ยกเลิกฟรี"], ...(["pool", "parking", "wifi"] as const).filter((a) => amenityFilters.includes(a)).map((a): [Filter, string] => [a, amenityNames[a]])];
   const params = useSearchParams();
   const cityId = params.get("city");
   const preset = params.get("f") ?? "";
@@ -59,15 +59,7 @@ export function Results({ pageTitle }: { pageTitle: string }) {
   useEffect(() => setFilters(preset ? preset.split(",") : []), [preset]);
 
   // ไฟล์ static มีหน้าเดียวต่อทุกเมือง ชื่อบนแท็บจึงต้องตั้งฝั่ง client
-  // และ Next ใส่ชื่อจาก metadata ทับอีกครั้งหลังโหลด จึงเฝ้าดูแล้วตั้งกลับ
-  useEffect(() => {
-    const want = `${title} · Go More Hub`;
-    document.title = want;
-    // ทับเฉพาะชื่อกลางของหน้านี้ ไม่งั้นชื่อจะค้างตอนไปหน้าอื่น
-    const watch = new MutationObserver(() => { if (document.title === `${pageTitle} · Go More Hub`) document.title = want; });
-    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
-    return () => watch.disconnect();
-  }, [title, pageTitle]);
+  useTitle(title, pageTitle);
 
   const stayText = `${rooms} ห้อง ${nights} คืน`;
   const flip = (f: Filter) => setFilters((l) => (l.includes(f) ? l.filter((x) => x !== f) : [...l, f]));
@@ -162,9 +154,9 @@ export function Results({ pageTitle }: { pageTitle: string }) {
                   {option("central-mall", <span>เซ็นทรัล พัทยา<span className="block text-[13px]/[20px] text-muted">ในรัศมี 1.5 กม.</span></span>, countOf("central-mall"))}
                 </Group>}
                 <Group title="ตัวกรองยอดนิยม">{popular.map(([f, l]) => option(f, l, f in amenityNames ? countOf(f) : undefined))}</Group>
-                <Group title="ที่พักริมทะเล">{option("beach", amenityNames.beach, countOf("beach"))}</Group>
+                {amenityFilters.includes("beach") && <Group title="ที่พักริมทะเล">{option("beach", amenityNames.beach, countOf("beach"))}</Group>}
                 <Group title="ประเภทที่พัก">{option("hotel", "โรงแรม", scope.length)}</Group>
-                <Group title="สิ่งอำนวยความสะดวก">{amenityOrder.map((a) => option(a, amenityNames[a], countOf(a)))}</Group>
+                <Group title="สิ่งอำนวยความสะดวก">{amenityFilters.map((a) => option(a, amenityNames[a], countOf(a)))}</Group>
                 <Group title="ระดับดาว">
                   <div className="mt-2 grid grid-cols-3 gap-[7px]">
                     {[3, 4, 5].map((n) => (
@@ -210,7 +202,7 @@ function Row({ hotel: h, offers, units, stayText, place }: { hotel: Hotel; offer
   const [open, setOpen] = useState(false);
   const [best, ...others] = offers;
   const shown = open ? others : others.slice(0, 2);
-  const href = `/th/hotels/${h.id}`;
+  const href = hotelHref(h.id);
   const reviews = hotelReviews[h.id];
   return (
     <article className={`${card} relative flex flex-col gap-4 rounded-2xl p-3 md:flex-row md:gap-0 md:pr-[21px]`}>

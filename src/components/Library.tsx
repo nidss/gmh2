@@ -6,7 +6,7 @@ import Link from "next/link";
 import emptyRecent from "@/assets/photos/empty-recent.webp";
 import emptySaved from "@/assets/photos/empty-saved.webp";
 import emptySearches from "@/assets/photos/empty-searches.webp";
-import { baht, bestPerProvider, getHotel, minPrice, type Hotel } from "@/lib/data";
+import { baht, bestPerProvider, getHotel, hotelHref, minPrice, type Hotel } from "@/lib/data";
 import { getCity } from "@/lib/places";
 import { formatRange } from "@/lib/dates";
 import { draftStore, guestText, historyStore, recentStore, savedStore, searchStore } from "@/lib/store";
@@ -77,7 +77,7 @@ export function Library({ tab }: { tab: Tab }) {
         <ul className="grid gap-5 pt-7 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((h) => (
             <li key={h.id} className={`${card} relative overflow-hidden rounded-2xl`}>
-              <Link href={`/th/hotels/${h.id}`} className="group block">
+              <Link href={hotelHref(h.id)} className="group block">
                 <Image src={h.photo} alt="" className="h-[190px] w-full object-cover" />
                 <span className="flex flex-col gap-1.5 px-4 pt-3.5 pb-4">
                   <span className="text-[17px]/[26px] font-bold group-hover:text-link">{h.name}</span>

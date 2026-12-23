@@ -8,6 +8,7 @@ import apple from "@/assets/brand/apple.svg";
 import facebook from "@/assets/brand/facebook.svg";
 import google from "@/assets/brand/google.svg";
 import line from "@/assets/brand/line.svg";
+import { content } from "@/lib/content";
 import { btn, link, toast } from "./ui";
 
 type View = "choose" | "email" | "create";
@@ -56,6 +57,7 @@ export function LoginDialog() {
     return () => window.removeEventListener(EVENT, open);
   }, []);
 
+  const { methods } = content.login;
   const close = () => ref.current?.close();
   // ยังไม่มีระบบหลังบ้าน จึงไม่ส่งและไม่เก็บอีเมลหรือรหัสผ่านที่กรอก
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -97,16 +99,16 @@ export function LoginDialog() {
         <div className="flex flex-col gap-[18px] px-6 pt-[22px] pb-[26px]">
           <p className="text-[15px]/[24px] text-muted">บันทึกที่พักที่ชอบ แล้วกลับมาดูราคาต่อได้จากทุกเครื่อง</p>
           <div className="flex flex-col gap-2.5">
-            {([["Google", google], ["Facebook", facebook], ["Apple", apple], ["LINE", line]] as const).map(([name, src]) => (
+            {([["google", "Google", google], ["facebook", "Facebook", facebook], ["apple", "Apple", apple], ["line", "LINE", line]] as const).filter(([id]) => methods[id]).map(([, name, src]) => (
               <button key={name} type="button" className={method} onClick={() => { close(); toast(DEMO); }}>
                 <Image src={src} alt="" className="absolute left-[17px]" />
                 ดำเนินการต่อด้วย {name}
               </button>
             ))}
-            <button type="button" className={method} onClick={() => setView("email")}>
+            {methods.email && <button type="button" className={method} onClick={() => setView("email")}>
               <Mail size={21} className="absolute left-[17px]" />
               ดำเนินการต่อด้วยอีเมล
-            </button>
+            </button>}
           </div>
           {terms}
         </div>

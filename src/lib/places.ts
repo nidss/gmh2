@@ -30,7 +30,7 @@ export type City = { id: string; name: string; country: string; province?: strin
 export type Country = { id: string; name: string; count: number };
 
 /** จุดหมายยอดนิยม หน้าแรกโชว์ 6 เมืองแรก */
-export const popularCities: City[] = [
+export let popularCities: City[] = [
   { id: "pattaya", name: "พัทยา", country: "th", province: "ชลบุรี", count: 2148, from: 1290, photo: pattaya },
   { id: "bangkok", name: "กรุงเทพฯ", country: "th", province: "กรุงเทพมหานคร", count: 5970, from: 1590, photo: bangkok },
   { id: "phuket", name: "ภูเก็ต", country: "th", province: "ภูเก็ต", count: 4312, from: 2450, photo: phuket },
@@ -46,7 +46,7 @@ export const popularCities: City[] = [
 ];
 
 /** จุดหมายน่าสนใจ */
-export const moreCities: City[] = [
+export let moreCities: City[] = [
   { id: "sydney", name: "ซิดนีย์", country: "au", count: 2315, from: 4290, photo: sydney },
   { id: "budapest", name: "บูดาเปสต์", country: "hu", count: 3180, from: 2150, photo: budapest },
   { id: "milan", name: "มิลาน", country: "it", count: 4460, from: 3890, photo: milan },
@@ -61,11 +61,11 @@ export const moreCities: City[] = [
   { id: "athens", name: "เอเธนส์", country: "gr", count: 3625, from: 2560, photo: athens },
 ];
 
-export const cities = [...popularCities, ...moreCities];
+export let cities = [...popularCities, ...moreCities];
 export const getCity = (id: string | null | undefined) => cities.find((c) => c.id === id);
 
 /** เรียงตามจำนวนที่พัก รหัสประเทศตาม ISO 3166-1 */
-export const countries: Country[] = [
+export let countries: Country[] = [
   { id: "it", name: "อิตาลี", count: 214300 },
   { id: "us", name: "สหรัฐอเมริกา", count: 198600 },
   { id: "es", name: "สเปน", count: 162400 },
@@ -127,6 +127,14 @@ export const countries: Country[] = [
   { id: "hk", name: "ฮ่องกง", count: 1620 },
   { id: "sg", name: "สิงคโปร์", count: 1480 },
 ];
+/** เรียกจาก settings.ts เมื่อผู้ดูแลแก้จุดหมายในหลังบ้าน */
+export function setPlaces(next: { popularCities: City[]; moreCities: City[]; countries: Country[] }) {
+  // ต้องกำหนดทีละตัว เพราะ Turbopack ไม่ส่งค่าใหม่ออกไปถ้ากำหนดแบบ destructuring
+  popularCities = next.popularCities;
+  moreCities = next.moreCities;
+  countries = next.countries;
+  cities = [...popularCities, ...moreCities];
+}
 export const getCountry = (id: string | null | undefined) => countries.find((c) => c.id === id);
 
 /** ชื่อประเทศภาษาไทย ใช้ได้แม้ประเทศนั้นไม่อยู่ในรายการ */
