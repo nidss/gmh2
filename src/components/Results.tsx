@@ -31,13 +31,16 @@ function hotelFits(h: Hotel, f: Filter[]) {
   if (places.length && !places.some((x) => (x === "central-mall" ? h.nearCentral : x === `area:${h.area}`))) return false;
   return f.every((x) => !(x in amenityNames) || h.amenities.includes(x as Amenity));
 }
-export function Results() {
+export function Results({ pageTitle }: { pageTitle: string }) {
   const params = useSearchParams();
   const cityId = params.get("city");
   const preset = params.get("f") ?? "";
   const city = getCity(cityId);
   // ?all=1 คือที่พักทุกประเทศ โดยประเทศของผู้ใช้ขึ้นก่อน
   const all = !city && params.has("all");
+  const country = getCountry(params.get("country"));
+  const place = city ?? country;
+  const title = place ? `ที่พักใน${place.name}` : all ? "ที่พักทั้งหมด" : "จุดหมายยอดนิยม";
   const visitor = useVisitorCountry();
   const scope = city ? hotels.filter((h) => h.city === city.id) : hotels;
   const local = (h: Hotel) => all && getCity(h.city)!.country === visitor;
@@ -54,6 +57,17 @@ export function Results() {
     if (cityId && getCity(cityId)) draftStore.set((d) => ({ ...d, city: cityId }));
   }, [cityId]);
   useEffect(() => setFilters(preset ? preset.split(",") : []), [preset]);
+
+  // ไฟล์ static มีหน้าเดียวต่อทุกเมือง ชื่อบนแท็บจึงต้องตั้งฝั่ง client
+  // และ Next ใส่ชื่อจาก metadata ทับอีกครั้งหลังโหลด จึงเฝ้าดูแล้วตั้งกลับ
+  useEffect(() => {
+    const want = `${title} · Go More Hub`;
+    document.title = want;
+    // ทับเฉพาะชื่อกลางของหน้านี้ ไม่งั้นชื่อจะค้างตอนไปหน้าอื่น
+    const watch = new MutationObserver(() => { if (document.title === `${pageTitle} · Go More Hub`) document.title = want; });
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [title, pageTitle]);
 
   const stayText = `${rooms} ห้อง ${nights} คืน`;
   const flip = (f: Filter) => setFilters((l) => (l.includes(f) ? l.filter((x) => x !== f) : [...l, f]));
@@ -79,7 +93,6 @@ export function Results() {
   const input = "h-[43px] w-full min-w-0 rounded-[10px] border border-line px-2 text-[13px] outline-none focus:border-primary";
 
   if (!city && !all) {
-    const country = getCountry(params.get("country"));
     return (
       <main className="wrap pt-3 pb-[60px]">
         <SearchBar />
@@ -94,7 +107,7 @@ export function Results() {
       <Crumbs gap={10} className="pt-[21px] pb-3" items={city ? [...placeCrumbs(city), { label: city.name }] : [{ label: "หน้าแรก", href: "/th" }, { label: "ที่พักทั้งหมด" }]} />
       {city && !scope.length ? (
         <div className="py-10">
-          <h1 className="text-[28px]/[37px] font-bold">{city.name}</h1>
+          <h1 className="text-[28px]/[37px] font-bold">{title}</h1>
           <p className="mt-2 text-muted">{city.count.toLocaleString("en-US")} ที่พัก · ข้อมูลตัวอย่างในเวอร์ชันนี้ยังไม่มีรายการที่พักของเมืองนี้</p>
           <Link href="/th/hotels?all=1" className={`${btn} mt-5 h-11 rounded-[11px] px-[18px] text-[14px]`}>ดูที่พักทั้งหมด</Link>
         </div>
@@ -102,8 +115,9 @@ export function Results() {
         <>
           <div className="flex flex-wrap items-end justify-between gap-3 pb-4">
             <div>
-              <h1 className="text-[28px]/[37px] font-bold">{city ? city.name : "ที่พักทั้งหมด"}</h1>
-              <p className="text-[15px]/[25px] text-muted" aria-live="polite">{rows.length} ที่พัก · ราคารวม {stayText} รวมภาษีและค่าธรรมเนียม{city && ` · ตัวอย่างจากทั้งหมด ${city.count.toLocaleString("en-US")} ที่พัก`}</p>
+              <h1 className="text-[28px]/[37px] font-bold">{title}</h1>
+              {/* บอกจำนวนที่เหลือหลังเลือกตัวกรองให้ผู้ใช้ screen reader */}
+              <p className="sr-only" aria-live="polite">{rows.length} ที่พัก</p>
             </div>
             <div className="flex flex-wrap gap-2.5 pb-1.5">
               {all && (
